@@ -37,20 +37,23 @@ const pool = mysql.createPool({
     queueLimit: 0
 });
 
-// Add this after creating the pool
+// Update the pool connection logging
 pool.getConnection()
     .then(connection => {
-        console.log('Successfully connected to Railway MySQL database!');
+        console.log('\x1b[32m%s\x1b[0m', 'Database Connection Status: SUCCESS');
         console.log('Connection details:', {
             host: process.env.MYSQLHOST,
             user: process.env.MYSQLUSER,
             database: process.env.MYSQLDATABASE,
-            port: process.env.MYSQLPORT
+            port: process.env.MYSQLPORT,
+            connectionId: connection.threadId
         });
         connection.release();
     })
     .catch(err => {
-        console.error('Failed to connect to Railway database:', err);
+        console.error('\x1b[31m%s\x1b[0m', 'Database Connection Status: FAILED');
+        console.error('Error details:', err.message);
+        process.exit(1); // Exit if database connection fails
     });
 
 // Middleware
@@ -579,6 +582,58 @@ app.get('/api/test-db', async (req, res) => {
     }
 });
 
+// Add this new route before startServer()
+app.get('/api/debug/pda', async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT id, username, role FROM PDA');
+        res.json({
+            success: true,
+            count: rows.length,
+            data: rows
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+// Add this new route before startServer()
+app.get('/api/init/pda', async (req, res) => {
+    try {
+        const createTableSQL = `
+            CREATE TABLE IF NOT EXISTS PDA (
+                id INT PRIMARY KEY AUTO_INCREMENT,
+                username VARCHAR(50) NOT NULL UNIQUE,
+                password VARCHAR(50) NOT NULL,
+                role ENUM('admin', 'plumber') NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `;
+        
+        await pool.query(createTableSQL);
+        
+        // Insert default admin user if none exists
+        const insertDefaultSQL = `
+            INSERT IGNORE INTO PDA (username, password, role) 
+            VALUES ('admin', 'admin123', 'admin')
+        `;
+        
+        await pool.query(insertDefaultSQL);
+
+        res.json({
+            success: true,
+            message: 'PDA table created successfully'
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 // Add find-port function
 const findAvailablePort = async (startPort) => {
     let port = startPort;
@@ -600,16 +655,32 @@ const findAvailablePort = async (startPort) => {
     throw new Error('No available ports found');
 };
 
-// Update server start
+// Update the server start function
 const startServer = async () => {
     try {
         const port = await findAvailablePort(PORT);
-        app.listen(port, () => {
-            console.log(`Server is running on http://localhost:${port}`);
-            console.log(`Connected to MySQL database`);
+        const server = app.listen(port, () => {
+            console.log('\x1b[36m%s\x1b[0m', `Server Status: RUNNING`);
+            console.log(`URL: http://localhost:${port}`);
+            console.log(`Press CTRL + C to stop the server`);
+        });
+
+        // Add error handler for the server
+        server.on('error', (error) => {
+            console.error('\x1b[31m%s\x1b[0m', 'Server Error:', error.message);
+            process.exit(1);
+        });
+
+        // Add graceful shutdown
+        process.on('SIGTERM', () => {
+            console.log('Received SIGTERM. Performing graceful shutdown...');
+            server.close(() => {
+                console.log('Server closed. Exiting process.');
+                process.exit(0);
+            });
         });
     } catch (error) {
-        console.error('Failed to start server:', error);
+        console.error('\x1b[31m%s\x1b[0m', 'Failed to start server:', error.message);
         process.exit(1);
     }
 };
