@@ -17,7 +17,12 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Enable CORS
-app.use(cors());
+app.use(cors({
+    origin: process.env.NODE_ENV === 'production' 
+        ? ['https://your-frontend-domain.railway.app']
+        : ['http://localhost:3000'],
+    credentials: true
+}));
 
 // Create a connection pool to the MySQL database
 const pool = mysql.createPool({
@@ -576,8 +581,42 @@ app.get('/api/test-db', async (req, res) => {
     }
 });
 
-// Start the server
-app.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`);
-    console.log(`Connected to MySQL database`);
-});
+// Add find-port function
+const findAvailablePort = async (startPort) => {
+    let port = startPort;
+    while (port < startPort + 50) { // Try next 50 ports
+        try {
+            await new Promise((resolve, reject) => {
+                const server = app.listen(port, () => {
+                    server.close();
+                    resolve();
+                }).on('error', () => {
+                    reject();
+                });
+            });
+            return port;
+        } catch {
+            port++;
+        }
+    }
+    throw new Error('No available ports found');
+};
+
+// Update server start
+const startServer = async () => {
+    try {
+        const port = await findAvailablePort(PORT);
+        app.listen(port, () => {
+            console.log(`Server is running on http://localhost:${port}`);
+            console.log(`Connected to MySQL database`);
+        });
+    } catch (error) {
+        console.error('Failed to start server:', error);
+        process.exit(1);
+    }
+};
+
+startServer();
+
+// Remove or comment out the old app.listen call
+// app.listen(PORT, () => { ... });
