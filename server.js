@@ -4,8 +4,14 @@ import cors from 'cors';
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
 import fs from 'fs';
 import sharp from 'sharp';
+import dotenv from 'dotenv';
+dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -15,22 +21,36 @@ app.use(cors());
 
 // Create a connection pool to the MySQL database
 const pool = mysql.createPool({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'reporting_system',
+    host: process.env.DB_HOST || process.env.MYSQLHOST,
+    user: process.env.DB_USER || process.env.MYSQLUSER,
+    password: process.env.DB_PASSWORD || process.env.MYSQLPASSWORD,
+    database: process.env.DB_NAME || process.env.MYSQLDATABASE,
+    port: process.env.DB_PORT || process.env.MYSQLPORT || 3306,
+    ssl: {
+        rejectUnauthorized: false
+    },
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
 });
 
+// Add this after creating the pool
+pool.getConnection()
+    .then(connection => {
+        console.log('Successfully connected to Railway MySQL database!');
+        console.log('Connection details:', {
+            host: process.env.MYSQLHOST,
+            user: process.env.MYSQLUSER,
+            database: process.env.MYSQLDATABASE,
+            port: process.env.MYSQLPORT
+        });
+        connection.release();
+    })
+    .catch(err => {
+        console.error('Failed to connect to Railway database:', err);
+    });
+
 // Middleware
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 // Make the uploads directory static and accessible
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -275,7 +295,7 @@ app.post('/api/report/:id/approve', async (req, res) => {
 // POST route for user login
 app.post('/api/login', async (req, res) => {
     const { username, password, role } = req.body;
-    console.log(`Login attempt with username: ${username}, password: ${password}, and role: ${role}`);
+    console.log(`Login attempt with username: ${username}, password: ${username}, and role: ${role}`);
     try {
         const [rows] = await pool.query(
             'SELECT * FROM PDA WHERE username = ? AND password = ? AND role = ?',
@@ -530,6 +550,28 @@ app.get('/api/reports/:id/accomplished', async (req, res) => {
         res.status(500).json({ 
             message: 'Failed to fetch accomplished report',
             error: error.message 
+        });
+    }
+});
+
+// Add this test route near your other routes
+app.get('/api/test-db', async (req, res) => {
+    try {
+        const [result] = await pool.query('SELECT 1');
+        res.json({
+            success: true,
+            message: 'Database connection successful',
+            connection: {
+                host: process.env.MYSQLHOST,
+                database: process.env.MYSQLDATABASE,
+                port: process.env.MYSQLPORT
+            }
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Database connection failed',
+            error: error.message
         });
     }
 });
