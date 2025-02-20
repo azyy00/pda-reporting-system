@@ -18,9 +18,7 @@ const PORT = process.env.PORT || 5000;
 
 // Enable CORS
 app.use(cors({
-    origin: process.env.NODE_ENV === 'production' 
-        ? ['https://your-frontend-domain.railway.app']
-        : ['http://localhost:3000'],
+    origin: ['https://mysql-production-2f35.up.railway.app', 'http://localhost:3000'],
     credentials: true
 }));
 
