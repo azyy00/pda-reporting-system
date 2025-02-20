@@ -1,0 +1,313 @@
+.approved-reports-container {
+    padding: 2rem;
+    max-width: 1900px;
+    margin: 0 auto;
+    background-color: #f8f9fa;
+    min-height: 100vh;
+}
+
+/* Add or update these styles for the header section */
+.header-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    background-color: white;
+    padding: 1.5rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 1.5rem;
+}
+
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.search-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 6px;
+}
+
+.search-container {
+    flex-grow: 1;
+    max-width: 400px;
+    min-width: 300px;
+}
+
+.search-container .input-group {
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.search-container input {
+    border-left: none;
+}
+
+.search-container .input-group-text {
+    background-color: white;
+    border-right: none;
+    padding-left: 1rem;
+}
+
+.search-container .form-control {
+    border-left: none;
+    padding-left: 0;
+}
+
+.search-container .form-control:focus {
+    box-shadow: none;
+    border-color: #ced4da;
+}
+
+.clear-search {
+    cursor: pointer;
+    color: #6c757d;
+    border-left: none !important;
+    background-color: white !important;
+}
+
+.clear-search:hover {
+    color: #dc3545;
+}
+
+.search-info-container {
+    margin-top: 1rem;
+}
+
+.search-info-container .alert {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    margin: 0;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    color: #6c757d;
+}
+
+.search-info-container .bi-info-circle-fill {
+    color: #0dcaf0;
+}
+
+.search-stats {
+    font-size: 0.9rem;
+    color: #6c757d;
+    padding: 0.5rem 0;
+}
+
+.table-responsive {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 2rem;
+}
+
+.table {
+    margin-bottom: 0;
+}
+
+.table thead th {
+    background-color: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    padding: 1rem;
+    font-weight: 600;
+    color: #495057;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.sortable-header {
+    user-select: none;
+    position: relative;
+}
+
+.sortable-header:hover {
+    background-color: #e9ecef;
+}
+
+.sortable-header i {
+    margin-left: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.table tbody td {
+    padding: 1rem;
+    vertical-align: middle;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.table tbody td.description {
+    white-space: normal;
+    min-width: 200px;
+}
+
+.table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.btn-group .btn {
+    padding: 0.25rem 0.5rem;
+    transition: all 0.2s ease;
+}
+
+.btn-group .btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-group .btn:focus {
+    box-shadow: none;
+}
+
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.no-reports-message {
+    text-align: center;
+    padding: 3rem;
+    color: #6c757d;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.no-reports-message i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.action-buttons .btn {
+    padding: 4px 8px;
+}
+
+@media (max-width: 768px) {
+    .approved-reports-container {
+        padding: 1rem;
+    }
+    
+    .header-section {
+        padding: 1rem;
+    }
+
+    .header-controls {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .search-container {
+        min-width: 100%;
+        margin-top: 1rem;
+    }
+    
+    .table thead {
+        display: none;
+    }
+    
+    .table tbody td {
+        display: block;
+        padding: 0.5rem 1rem;
+        border: none;
+    }
+    
+    .table tbody td:before {
+        content: attr(data-label);
+        font-weight: bold;
+        display: inline-block;
+        width: 120px;
+    }
+
+    .table tbody tr {
+        border-bottom: 1px solid #dee2e6;
+    }
+}
+
+/* Add these styles for the proof image */
+.report-proof-thumbnail {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.report-proof-thumbnail:hover {
+    transform: scale(1.1);
+}
+
+/* Adjust the table column widths */
+.table th:nth-child(7), /* Description column */
+.table td:nth-child(7) {
+    max-width: 200px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.table th:last-child, /* Proof column */
+.table td:last-child {
+    width: 80px;
+    text-align: center;
+}
+
+.img-thumbnail {
+    transition: transform 0.2s;
+}
+
+.img-thumbnail:hover {
+    transform: scale(1.5);
+    z-index: 1000;
+}
+
+.print-layout {
+    padding: 20px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+@media print {
+    .print-layout {
+        padding: 0;
+    }
+    
+    .no-print {
+        display: none !important;
+    }
+}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A* Algorithm in Leaflet</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map { height: 600px; }
+        #info-box {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 270px;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            font-family: Arial, sans-serif;
+            display: block;
+            z-index: 1000;
+        }
+        h3 { margin: 0; font-size: 16px; text-align: center; }
+        .node-info { font-size: 14px; margin-top: 5px; }
+        hr { margin: 8px 0; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div id="info-box">
+        <h3>📜 A* Algorithm</h3>
+        <div id="node-list">Click on the map to select the endpoint (target).</div>
+    </div>
+
+    <script>
+        var map = L.map('map').setView([13.6992, 123.4887], 17);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Define nodes with coordinates
+        var nodes = {
+            "A1": { lat: 13.6992, lng: 123.4887 },
+            "A2": { lat: 13.6993, lng: 123.4900 },
+            "A3": { lat: 13.6991, lng: 123.4882 },
+            "A4": { lat: 13.6996, lng: 123.4882 },
+            "B1": { lat: 13.6983, lng: 123.4890 },
+            "A5": { lat: 13.6983, lng: 123.4882 },
+            "B2": { lat: 13.6987, lng: 123.4890 },
+            "B3": { lat: 13.6987, lng: 123.4900 },
+            "B4": { lat: 13.6982, lng: 123.4900 },
+            "C1": { lat: 13.6978, lng: 123.4890 },
+            "C2": { lat: 13.6979, lng: 123.4900 },
+            "C3": { lat: 13.6978, lng: 123.4882 },
+            "D1": { lat: 13.6978, lng: 123.4869 },
+            "D2": { lat: 13.6969, lng: 123.4881 },
+            "D3": { lat: 13.6991, lng: 123.4869 },
+            "E1": { lat: 13.6969, lng: 123.4869 },
+            "E2": { lat: 13.6968, lng: 123.4865 },
+            "E3": { lat: 13.6972, lng: 123.4834 },
+            "E4": { lat: 13.6963, lng: 123.4868 },
+            "E5": { lat: 13.6986, lng: 123.4832 },
+            "F1": { lat: 13.6989, lng: 123.4852 },
+            "F2": { lat: 13.6990, lng: 123.4861 }
+        };
+
+        // Define complex graph with distances
+        var graph = {
+            "A1": { "A3": 52, "A2": 139 },
+            "A3": { "A1": 52, "A4": 54, "A5": 86 },
+            "A2": { "A1": 139, "B3": 67 },
+            "A4": { "A3": 54, "D3": 143 },
+            "A5": { "A3": 86, "B1": 88 },
+            "B1": { "A5": 88, "B2": 53, "C1": 46 },
+            "B2": { "B1": 53, "B3": 105 },
+            "B3": { "B2": 105, "B4": 67, "A2": 67 },
+            "B4": { "B3": 67, "C2": 59 },
+            "C1": { "B1": 46, "C2": 106, "C3": 96 },
+            "C2": { "B4": 59, "C1": 106 },
+            "C3": { "C1": 96, "D1": 140, "D2": 106 },
+            "D1": { "C3": 140, "D3": 149 },
+            "D2": { "C3": 106, "D3": 137 },
+            "D3": { "D1": 149, "D2": 137, "A4": 143 },
+            "E1": { "D1": 100, "E2": 46 },
+            "E2": { "E1": 46, "E3": 385 },
+            "E3": { "E2": 385, "E4": 62 },
+            "E4": { "E3": 62, "F1": 161 },
+            "E5": { "E4": 161, "F2": 216 },
+            "F1": { "E4": 216, "F2": 100 }
+        };
+
+        // Add marker for the starting node (A1)
+        var startMarker = L.marker([nodes["A1"].lat, nodes["A1"].lng]).addTo(map)
+            .bindPopup("Start (A1)");
+
+        var currentTargetMarker = null; // Track the target marker on the map
+        var currentPathPolyline = null; // Track the drawn path
+        var visitedNodesList = []; // Track visited nodes
+
+        // A* algorithm with heuristic (straight-line distance)
+        function aStar(graph, start, end) {
+            let openList = [];
+            let closedList = [];
+            let gScores = {};
+            let fScores = {};
+            let cameFrom = {};
+
+            // Initialize g and f scores for all nodes
+            for (let node in graph) {
+                gScores[node] = Infinity;
+                fScores[node] = Infinity;
+            }
+            gScores[start] = 0;
+            fScores[start] = heuristic(nodes[start], nodes[end]);
+
+            openList.push(start);
+
+            while (openList.length > 0) {
+                // Get the node with the lowest f score
+                openList.sort((a, b) => fScores[a] - fScores[b]);
+                let currentNode = openList.shift();
+
+                // If the goal node is reached
+                if (currentNode === end) {
+                    let path = [];
+                    while (cameFrom[currentNode]) {
+                        path.push(currentNode);
+                        currentNode = cameFrom[currentNode];
+                    }
+                    path.push(start);
+                    return { path: path.reverse(), visitedNodes: closedList };
+                }
+
+                closedList.push(currentNode);
+
+                for (let neighbor in graph[currentNode]) {
+                    if (closedList.includes(neighbor)) continue;
+
+                    let tentativeGScore = gScores[currentNode] + graph[currentNode][neighbor];
+
+                    if (!openList.includes(neighbor)) openList.push(neighbor);
+
+                    if (tentativeGScore < gScores[neighbor]) {
+                        cameFrom[neighbor] = currentNode;
+                        gScores[neighbor] = tentativeGScore;
+                        fScores[neighbor] = gScores[neighbor] + heuristic(nodes[neighbor], nodes[end]);
+                    }
+                }
+            }
+
+            return { path: [], visitedNodes: closedList };
+        }
+
+        // Heuristic: Euclidean distance between two points
+        function heuristic(a, b) {
+            let latDiff = a.lat - b.lat;
+            let lngDiff = a.lng - b.lng;
+            return Math.sqrt(latDiff * latDiff + lngDiff * lngDiff) * 100000; // Scaling factor for better accuracy
+        }
+
+        // Add a click event on the map to select the endpoint
+        map.on('click', function(e) {
+            var targetLatLng = e.latlng;
+            var nearestNode = getNearestNode(targetLatLng);
+            var targetNode = nearestNode ? nearestNode : null;
+
+            if (targetNode) {
+                // Reset previous markers and path
+                if (currentTargetMarker) {
+                    map.removeLayer(currentTargetMarker);
+                    map.removeLayer(currentPathPolyline);
+                    visitedNodesList = [];
+                }
+
+                // Add target marker
+                currentTargetMarker = L.marker([nodes[targetNode].lat, nodes[targetNode].lng]).addTo(map)
+                    .bindPopup(`Target: ${targetNode}`);
+
+                // Find the shortest path using A* algorithm
+                let { path, visitedNodes } = aStar(graph, "A1", targetNode);
+                visitedNodesList = visitedNodes;
+
+                // Draw the path on the map
+                if (path.length > 0) {
+                    let pathLatLngs = path.map(function(node) {
+                        return [nodes[node].lat, nodes[node].lng];
+                    });
+
+                    currentPathPolyline = L.polyline(pathLatLngs, { color: 'red' }).addTo(map);
+
+                    // Display visited nodes
+                    document.getElementById("node-list").innerHTML = `<b>Visited Nodes:</b><br/>${visitedNodes.join('<br/>')}`;
+                }
+            }
+        });
+
+        // Function to get nearest node to clicked LatLng
+        function getNearestNode(latLng) {
+            let nearestNode = null;
+            let minDistance = Infinity;
+
+            for (let node in nodes) {
+                let nodeLatLng = nodes[node];
+                let distance = Math.sqrt(Math.pow(nodeLatLng.lat - latLng.lat, 2) + Math.pow(nodeLatLng.lng - latLng.lng, 2));
+
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    nearestNode = node;
+                }
+            }
+
+            return nearestNode;
+        }
+    </script>
+</body>
+</html>

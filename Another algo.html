@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaflet Map with Dijkstra's Algorithm</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/graphlib/2.1.7/graphlib.min.js"></script>
+</head>
+<body>
+    <div id="map" style="height: 600px;"></div>
+
+    <script>
+// Initialize Leaflet Map
+// Initialize Leaflet map
+let map = L.map('map').setView([13.6992, 123.4887], 15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+// Nodes with coordinates
+let nodes = {
+    "A1": [13.699214607461247, 123.48869411399819],
+    "A2": [13.699150111267098, 123.48821802191247],
+    "A3": [13.69959832687937, 123.48816974215364],
+    "A4": [13.699843933038427, 123.488140908405],
+    "A5": [13.699838069764507, 123.4880497133047],
+    "A6": [13.698365604123207, 123.4881946365237],
+    "A7": [13.698305089679076, 123.48902429567475],
+    "A8": [13.698749552433968, 123.48903069432245],
+    "A9": [13.698277804584606, 123.48973804018993],
+    "A10": [13.698253700215854, 123.49000869536499],
+    "A11": [13.698770847948596, 123.49000643990519],
+    "A12": [13.699383908768889, 123.48997599285943],
+};
+
+// Graph edges with distances (in km)
+let edges = {
+    "A1": {"A2": 0.052, "A3": 0.0709},
+    "A2": {"A1": 0.052, "A3": 0.0499, "A4": 0.0772},
+    "A3": {"A1": 0.0709, "A2": 0.0499, "A4": 0.0274, "A5": 0.0295},
+    "A4": {"A2": 0.0772, "A3": 0.0274, "A5": 0.0099, "A6": 0.1637},
+    "A5": {"A3": 0.0295, "A4": 0.0099, "A6": 0.1637, "A7": 0.1997},
+    "A6": {"A4": 0.1637, "A5": 0.1637, "A7": 0.1068},
+    "A7": {"A5": 0.1997, "A6": 0.1068, "A8": 0.063},
+    "A8": {"A7": 0.063, "A9": 0.1533},
+    "A9": {"A8": 0.1533, "A10": 0.1775},
+    "A10": {"A9": 0.1775, "A11": 0.1502},
+    "A11": {"A10": 0.1502, "A12": 0.1399},
+    "A12": {"A11": 0.1399},
+};
+
+// Plot nodes on map
+for (let node in nodes) {
+    L.marker(nodes[node]).addTo(map).bindPopup(node);
+}
+
+// Plot edges
+for (let node in edges) {
+    for (let neighbor in edges[node]) {
+        let latlngs = [nodes[node], nodes[neighbor]];
+        L.polyline(latlngs, {color: 'blue'}).addTo(map)
+            .bindTooltip(`${edges[node][neighbor]} km`, {permanent: true, direction: 'center'});
+    }
+}
+
+// Dijkstra's Algorithm
+function dijkstra(start, end) {
+    let distances = {};
+    let previous = {};
+    let pq = new PriorityQueue();
+    
+    for (let node in nodes) {
+        distances[node] = Infinity;
+        previous[node] = null;
+        pq.enqueue(node, Infinity);
+    }
+    distances[start] = 0;
+    pq.enqueue(start, 0);
+    
+    while (!pq.isEmpty()) {
+        let smallest = pq.dequeue().element;
+        if (smallest === end) {
+            let path = [];
+            while (previous[smallest]) {
+                path.push(smallest);
+                smallest = previous[smallest];
+            }
+            path.push(start);
+            return path.reverse();
+        }
+        
+        for (let neighbor in edges[smallest]) {
+            let alt = distances[smallest] + edges[smallest][neighbor];
+            if (alt < distances[neighbor]) {
+                distances[neighbor] = alt;
+                previous[neighbor] = smallest;
+                pq.enqueue(neighbor, alt);
+            }
+        }
+    }
+    return [];
+}
+
+// Priority Queue for Dijkstra
+class PriorityQueue {
+    constructor() {
+        this.items = [];
+    }
+    enqueue(element, priority) {
+        this.items.push({ element, priority });
+        this.items.sort((a, b) => a.priority - b.priority);
+    }
+    dequeue() {
+        return this.items.shift();
+    }
+    isEmpty() {
+        return this.items.length === 0;
+    }
+}
+
+// Find shortest path
+let startNode = "A1";
+let endNode = "A12";
+let shortestPath = dijkstra(startNode, endNode);
+
+// Draw shortest path
+let pathCoords = shortestPath.map(node => nodes[node]);
+L.polyline(pathCoords, {color: 'red', weight: 5}).addTo(map)
+    .bindPopup("Shortest Path").openPopup();
+
+// Mark start & end points
+L.marker(nodes[startNode], {icon: L.icon({iconUrl: 'https://maps.google.com/mapfiles/ms/icons/red-dot.png'})}).addTo(map).bindPopup("Start");
+L.marker(nodes[endNode], {icon: L.icon({iconUrl: 'https://maps.google.com/mapfiles/ms/icons/green-dot.png'})}).addTo(map).bindPopup("End");
+    </script>
+</body>
+</html>

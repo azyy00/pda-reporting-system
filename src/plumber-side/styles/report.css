@@ -1,0 +1,488 @@
+/* Core container styles */
+.plumber-reports-container {
+    padding: 1rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    background-color: #f8f9fa;
+    min-height: 100vh;
+}
+
+/* Enhanced header styles */
+.plumber-reports-header {
+    background: white;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.plumber-reports-header h1 {
+    font-size: 1.2rem;
+    margin: 0;
+    color: #2d3436;
+    font-weight: 600;
+}
+
+.plumber-report-count {
+    background: #e9ecef;
+    color: #495057;
+    padding: 0.25rem 0.75rem;
+    border-radius: 15px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Grid layout improvements */
+.plumber-reports-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+/* Enhanced card styles */
+.plumber-report-card {
+    background: white;
+    border-radius: 8px;
+    padding: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border: 1px solid #e9ecef;
+    position: relative;
+}
+
+.plumber-report-card:hover,
+.plumber-report-card:focus {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+
+/* Priority badge improvements */
+.plumber-priority-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: #ff6b6b;
+    color: white;
+    padding: 0.125rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.plumber-report-main-info {
+    margin-bottom: 1rem;
+}
+
+.plumber-report-main-info h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.25rem;
+    color: #2d3436;
+}
+
+.service-type {
+    font-size: 0.875rem;
+    color: #0984e3;
+    margin: 0;
+}
+
+.report-details {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #636e72;
+}
+
+.detail-item i {
+    font-size: 1rem;
+    color: #0984e3;
+}
+
+.report-description {
+    font-size: 0.85rem;
+    color: #2d3436;
+    margin-bottom: 1rem;
+    line-height: 1.4;
+}
+
+.report-image {
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.report-image img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+}
+
+/* Action buttons improvements */
+.plumber-report-actions {
+    display: flex;  /* Changed from grid to flex */
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.plumber-btn-primary,
+.plumber-btn-success {
+    flex: 1;  /* Make buttons take equal width */
+    padding: 0.5rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.85rem;  /* Slightly smaller font */
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    transition: all 0.2s ease;
+    white-space: nowrap;  /* Prevent text wrapping */
+}
+
+.plumber-btn-primary {
+    background: #228be6;
+    color: white;
+}
+
+.plumber-btn-success {
+    background: #40c057;
+    color: white;
+}
+
+.plumber-btn-primary:hover,
+.plumber-btn-success:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.1);
+}
+
+.plumber-btn-success:active {
+    transform: translateY(0);
+}
+
+/* Improved loading state */
+.loading-container {
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid #f0f0f0;
+    border-top: 3px solid #0984e3;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.error-container {
+    padding: 1rem;
+    text-align: center;
+    color: #ff4757;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Media Queries for larger screens */
+@media (min-width: 768px) {
+    .plumber-reports-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 1024px) {
+    .plumber-reports-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Mobile optimizations */
+@media (max-width: 768px) {
+    .plumber-reports-container {
+        padding: 0;
+    }
+
+    .plumber-reports-header {
+        padding: 0.75rem;
+        text-align: left; /* Changed from center */
+        flex-direction: row; /* Changed from column */
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .plumber-reports-header h1 {
+        font-size: 1.1rem; /* Slightly smaller for mobile */
+        margin: 0;
+    }
+
+    .plumber-reports-grid {
+        padding: 0.5rem;
+        gap: 0.75rem;
+        grid-template-columns: 1fr;
+    }
+
+    .plumber-report-card {
+        padding: 0.75rem;
+        margin-bottom: 0.5rem;
+        border-radius: 8px;
+    }
+
+    .plumber-report-header h2 {
+        font-size: 1rem;
+    }
+
+    .service-type {
+        font-size: 0.8rem;
+    }
+
+    .report-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    .plumber-report-actions {
+        flex-direction: row;  /* Keep buttons side by side on mobile */
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+
+    .plumber-btn-primary,
+    .plumber-btn-success {
+        padding: 0.5rem;
+        font-size: 0.8rem;  /* Even smaller font on mobile */
+    }
+
+    .plumber-report-count {
+        font-size: 0.8rem;
+        padding: 0.2rem 0.5rem;
+        margin-left: 0.5rem; /* Add some space between title and count */
+    }
+
+    /* Touch target improvements */
+    .plumber-detail-item {
+        padding: 0.5rem 0;
+    }
+
+    .plumber-detail-item i {
+        font-size: 1.25rem;
+    }
+
+    .report-thumbnail {
+        width: 32px;
+        height: 32px;
+    }
+
+    .report-thumbnail-placeholder {
+        width: 32px;
+        height: 32px;
+    }
+
+    .plumber-report-header h2 {
+        font-size: 0.9rem;
+    }
+
+    .report-image-preview,
+    .no-image-placeholder {
+        width: 45px;
+        height: 45px;
+    }
+
+    .client-info {
+        gap: 0.75rem;
+    }
+}
+
+/* Small screen optimizations */
+@media (max-width: 320px) {
+    .plumber-reports-header h1 {
+    }
+}
+
+/* Accessibility improvements */
+@media (prefers-reduced-motion: reduce) {
+    .plumber-report-card,
+    .plumber-btn-primary,
+    .plumber-btn-success {
+        transition: none;
+    }
+}
+
+/* High contrast mode support */
+@media (forced-colors: active) {
+    .plumber-report-card {
+        border: 2px solid currentColor;
+    }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    .plumber-reports-container {
+        background-color: #1a1b1e;
+    }
+
+    .plumber-report-card {
+        background: #25262b;
+        border-color: #2c2d32;
+    }
+
+    .plumber-reports-header h1 {
+        color: #e9ecef;
+    }
+
+    .plumber-report-count {
+        background: #2c2d32;
+        color: #e9ecef;
+    }
+}
+
+.client-info {
+    display: flex;
+    gap: 1rem;
+    margin-right: 3rem; /* Space for badge */
+}
+
+.report-image-preview {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+}
+
+.report-image-preview:hover {
+    transform: scale(1.05);
+}
+
+.no-image-placeholder {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    background-color: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #adb5bd;
+    border: 1px dashed #dee2e6;
+}
+
+.client-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.report-date {
+    font-size: 0.8rem;
+    color: #6c757d;
+}
+.proof-image-container {
+    width: 100%;
+    max-height: 150px;
+    overflow: hidden;
+    border-radius: 8px 8px 0 0;
+    margin-bottom: 10px;
+    background-color: #f8f9fa;
+}
+
+.proof-thumbnail {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    display: block;
+}
+
+/* Only show images on mobile */
+@media (max-width: 767px) {
+    .proof-image-container {
+        height: 120px;
+    }
+    
+    .proof-thumbnail {
+        height: 120px;
+    }
+}
+
+@media (min-width: 768px) {
+    .proof-image-container {
+        display: none;
+    }
+}
+
+.accept-button {
+    background-color: #28a745;
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.accept-button:disabled {
+    background-color: #6c757d;
+    cursor: not-allowed;
+}
+
+.accept-button:hover:not(:disabled) {
+    background-color: #218838;
+}
+
+.spinner-border {
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0.5rem;
+}
+
+/* Empty state styles */
+.empty-state {
+    background: white;
+    border-radius: 15px;
+    padding: 40px;
+    margin: 20px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.empty-state i {
+    color: #dee2e6;
+    margin-bottom: 1rem;
+}
+
+.empty-state h2 {
+    color: #343a40;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+    color: #6c757d;
+    font-size: 1rem;
+    max-width: 400px;
+    margin: 0 auto;
+}
