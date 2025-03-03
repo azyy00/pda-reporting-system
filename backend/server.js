@@ -23,7 +23,7 @@ app.use(express.urlencoded({ extended: true }));
 // Updated CORS configuration
 const corsOptions = {
     origin: function (origin, callback) {
-        const allowedOrigins = ['http://localhost:3000', 'http://localhost:3001'];
+        const allowedOrigins = ['http://localhost:3000', 'http://localhost:3001', 'https://reporting-system-hatakinandiz-antmans-projects-0c115cbb.vercel.app'];
         if (!origin || allowedOrigins.indexOf(origin) !== -1) {
             callback(null, true);
         } else {
