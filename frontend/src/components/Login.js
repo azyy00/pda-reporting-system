@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '../components/Login.css'; // Import the custom CSS file
 import loginLogo from '../assets/login_logo.png'; // Adjust the import path
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 const Login = ({ onLogin }) => {
     const [username, setUsername] = useState('');
@@ -37,35 +40,33 @@ const Login = ({ onLogin }) => {
     const handleLogin = async (e) => {
         e.preventDefault();
         setError('');
-
+    
         if (!validateForm()) {
             return;
         }
-
+    
         setIsLoading(true);
         try {
-            const response = await fetch('http://localhost:5000/api/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password, role }),
+            const response = await axios.post(`${API_URL}/api/login`, {
+                username,
+                password,
+                role
+            }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                withCredentials: true
             });
 
-            const data = await response.json();
-            if (response.ok) {
-                // Save the complete user data including ID
-                localStorage.setItem('user', JSON.stringify(data.user));
-
-                // Call onLogin with the role
+            if (response.status === 200) {
+                localStorage.setItem('user', JSON.stringify(response.data.user));
                 onLogin(role);
-                
-                // Redirect based on role
                 navigate(role === 'admin' ? '/admin' : '/plumber');
-            } else {
-                setError(data.message);
             }
         } catch (error) {
             console.error('Error during login:', error);
-            setError('Failed to login. Please try again.');
+            setError(error.response?.data?.message || 'Failed to connect to server');
         } finally {
             setIsLoading(false);
         }
