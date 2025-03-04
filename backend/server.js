@@ -4,157 +4,33 @@ import cors from 'cors';
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
-
 import fs from 'fs';
 import sharp from 'sharp';
-import dotenv from 'dotenv';
-dotenv.config();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Add these middleware configurations
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-import corsConfig from './config/cors.config.js';
-
-// Apply CORS configuration before other middleware
-app.use(cors(corsConfig));
-
-// Handle preflight requests
-app.options('*', cors(corsConfig));
-
-// Add security headers middleware
-app.use((req, res, next) => {
-    res.header('Access-Control-Allow-Credentials', 'true');
-    res.header('Access-Control-Allow-Origin', req.headers.origin);
-    res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
-    res.header(
-        'Access-Control-Allow-Headers',
-        'Origin, X-Requested-With, Content-Type, Accept, Authorization'
-    );
-    next();
-});
-
-// Add request logging middleware
-app.use((req, res, next) => {
-    console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
-    next();
-});
+// Enable CORS
+app.use(cors());
 
 // Create a connection pool to the MySQL database
 const pool = mysql.createPool({
-    host: process.env.MYSQLHOST || 'mainline.proxy.rlwy.net',
-    user: process.env.MYSQLUSER || 'root',
-    password: process.env.MYSQLPASSWORD || 'wFSHdbhmjhObeJlmXmtGlgQZLDkDzruC',
-    database: process.env.MYSQLDATABASE || 'railway',
-    port: process.env.MYSQLPORT || 41412,
-    ssl: {
-        rejectUnauthorized: false
-    },
+    host: 'localhost',
+    user: 'root',
+    password: '',
+    database: 'reporting_system',
     waitForConnections: true,
     connectionLimit: 10,
-    queueLimit: 0,
-    connectTimeout: 60000
+    queueLimit: 0
 });
-
-// Add error handling for the pool
-pool.on('error', (err) => {
-    console.error('MySQL Pool Error:', err);
-    if (err.code === 'PROTOCOL_CONNECTION_LOST') {
-        console.error('Database connection was closed.');
-    }
-    if (err.code === 'ER_CON_COUNT_ERROR') {
-        console.error('Database has too many connections.');
-    }
-    if (err.code === 'ECONNREFUSED') {
-        console.error('Database connection was refused.');
-    }
-});
-
-// Initialize database tables
-const initDatabase = async () => {
-    try {
-        // First, create PDA table
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS PDA (
-                id INT PRIMARY KEY AUTO_INCREMENT,
-                username VARCHAR(50) NOT NULL UNIQUE,
-                password VARCHAR(50) NOT NULL,
-                role ENUM('admin', 'plumber') NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        `);
-
-        // Then create list_report table
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS list_report (
-                id INT PRIMARY KEY AUTO_INCREMENT,
-                client_name VARCHAR(100) NOT NULL,
-                address TEXT NOT NULL,
-                \`contact no.\` VARCHAR(20) NOT NULL,
-                date DATE NOT NULL,
-                service_description TEXT,
-                proof LONGBLOB,
-                proof_type VARCHAR(50),
-                \`nature of service\` VARCHAR(100),
-                location VARCHAR(100),
-                status ENUM('pending', 'working', 'completed') DEFAULT 'pending',
-                plumber_id INT,
-                accomplish_proof LONGTEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (plumber_id) REFERENCES PDA(id)
-            )
-        `);
-
-        // Create accomplish-report table
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS \`accomplish-report\` (
-                id INT PRIMARY KEY AUTO_INCREMENT,
-                report_id INT,
-                departure_time VARCHAR(10),
-                arrival_time VARCHAR(10),
-                accomplish_date DATE,
-                accomplish_proof LONGTEXT,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (report_id) REFERENCES list_report(id)
-            )
-        `);
-
-        console.log('Database tables initialized successfully');
-    } catch (error) {
-        console.error('Error initializing database tables:', error);
-        throw error;
-    }
-};
-
-// Update the pool connection logging
-pool.getConnection()
-    .then(async connection => {
-        console.log('\x1b[32m%s\x1b[0m', 'Database Connection Status: SUCCESS');
-        console.log('Connection details:', {
-            host: process.env.MYSQLHOST,
-            user: process.env.MYSQLUSER,
-            database: process.env.MYSQLDATABASE,
-            port: process.env.MYSQLPORT,
-            connectionId: connection.threadId
-        });
-        connection.release();
-        
-        // Initialize database tables
-        await initDatabase();
-    })
-    .catch(err => {
-        console.error('\x1b[31m%s\x1b[0m', 'Database Connection Status: FAILED');
-        console.error('Error details:', err.message);
-        process.exit(1); // Exit if database connection fails
-    });
 
 // Middleware
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 // Make the uploads directory static and accessible
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
@@ -165,45 +41,89 @@ if (!fs.existsSync('uploads')) {
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
-    destination: function(req, file, cb) {
+    destination: (req, file, cb) => {
         cb(null, 'uploads/');
     },
-    filename: function(req, file, cb) {
+    filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
         cb(null, uniqueSuffix + path.extname(file.originalname));
     }
 });
 
-const fileFilter = (req, file, cb) => {
-    // Accept images only
-    if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
-        return cb(new Error('Only image files are allowed!'), false);
-    }
-    cb(null, true);
-};
-
-const uploadConfig = multer({
+const upload = multer({ 
     storage: storage,
     limits: {
         fileSize: 5 * 1024 * 1024 // 5MB limit
     },
-    fileFilter: fileFilter
-});
+    fileFilter: (req, file, cb) => {
+        // Accept images only
+        if (!file.originalname.match(/\.(jpg|jpeg|png|gif)$/)) {
+            return cb(new Error('Only image files are allowed!'), false);
+        }
+        cb(null, true);
+    }
+}).single('file');
 
 // Sample route
 app.get('/', (req, res) => {
     res.send('API is running...');
 });
 
-// Update the route for submitting reports
-app.post('/api/report', uploadConfig.single('file'), async (req, res) => {
-    try {
-        // Your existing report submission logic
-        // ...
-    } catch (error) {
-        console.error('Error submitting report:', error);
-        res.status(500).json({ message: error.message });
-    }
+// POST route for form submissions
+app.post('/api/report', (req, res) => {
+    upload(req, res, async function(err) {
+        if (err instanceof multer.MulterError) {
+            console.error('Multer error:', err);
+            return res.status(400).json({ message: `Upload error: ${err.message}` });
+        } else if (err) {
+            console.error('Unknown error:', err);
+            return res.status(400).json({ message: `Unknown error: ${err.message}` });
+        }
+
+        const { clientName, date, address, mobileNumber, description, service, location } = req.body;
+        
+        try {
+            let fileData = null;
+            let mimeType = null;
+
+            if (req.file) {
+                // Resize image before saving
+                const buffer = await sharp(req.file.path)
+                    .resize(800, 600, { // Adjust size as needed
+                        fit: 'inside',
+                        withoutEnlargement: true
+                    })
+                    .toBuffer();
+
+                // Convert to base64
+                fileData = buffer.toString('base64');
+                mimeType = req.file.mimetype;
+
+                console.log('File processed:', {
+                    originalSize: req.file.size,
+                    newSize: buffer.length,
+                    type: mimeType
+                });
+
+                // Clean up: remove the temporary file
+                await fs.promises.unlink(req.file.path);
+            }
+
+            // Insert into database
+            const [result] = await pool.query(
+                'INSERT INTO list_report (client_name, address, `contact no.`, date, service_description, proof, proof_type, `nature of service`, location) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [clientName, address, mobileNumber, date, description, fileData, mimeType, service, location]
+            );
+
+            res.status(201).json({ 
+                message: 'Form data saved successfully', 
+                insertId: result.insertId 
+            });
+        } catch (error) {
+            console.error('Database error:', error);
+            res.status(400).json({ message: `Database error: ${error.message}` });
+        }
+    });
 });
 
 // Update the GET reports endpoint to use plumber_id
@@ -219,12 +139,11 @@ app.get('/api/reports', async (req, res) => {
             FROM list_report r 
             LEFT JOIN PDA p ON r.plumber_id = p.id
             LEFT JOIN \`accomplish-report\` ar ON r.id = ar.report_id
-            ORDER BY r.created_at DESC
         `);
         res.status(200).json(rows);
     } catch (error) {
         console.error('Error fetching reports:', error);
-        res.status(500).json({ message: error.message });
+        res.status(400).json({ message: 'Error fetching reports', error: error.message });
     }
 });
 
@@ -356,47 +275,21 @@ app.post('/api/report/:id/approve', async (req, res) => {
 // POST route for user login
 app.post('/api/login', async (req, res) => {
     const { username, password, role } = req.body;
-
+    console.log(`Login attempt with username: ${username}, password: ${password}, and role: ${role}`);
     try {
-        // Query the database for user with matching username AND role
-        const [users] = await pool.query(
-            'SELECT * FROM PDA WHERE username = ? AND role = ?',
-            [username, role]
+        const [rows] = await pool.query(
+            'SELECT * FROM PDA WHERE username = ? AND password = ? AND role = ?',
+            [username, password, role]
         );
-
-        const user = users[0];
-
-        if (!user) {
-            return res.status(401).json({
-                success: false,
-                message: 'Invalid username or role'
-            });
+        console.log(`Query result: ${JSON.stringify(rows)}`);
+        if (rows.length > 0) {
+            res.status(200).json({ message: 'Login successful', user: rows[0] });
+        } else {
+            res.status(401).json({ message: 'Invalid username, password, or role' });
         }
-
-        // Check password
-        if (user.password !== password) { // Note: In production, use proper password hashing
-            return res.status(401).json({
-                success: false,
-                message: 'Invalid password'
-            });
-        }
-
-        // Create session or token
-        const token = 'your-token-generation-logic'; // Implement proper token generation
-
-        res.json({
-            success: true,
-            message: 'Login successful',
-            username: user.username,
-            role: user.role,
-            token: token
-        });
     } catch (error) {
-        console.error('Login error:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Internal server error'
-        });
+        console.error('Error during login:', error);
+        res.status(400).json({ message: 'Error during login', error: error.message });
     }
 });
 
@@ -641,134 +534,8 @@ app.get('/api/reports/:id/accomplished', async (req, res) => {
     }
 });
 
-// Add this test route near your other routes
-app.get('/api/test-db', async (req, res) => {
-    try {
-        const [result] = await pool.query('SELECT 1');
-        res.json({
-            success: true,
-            message: 'Database connection successful',
-            connection: {
-                host: process.env.MYSQLHOST,
-                database: process.env.MYSQLDATABASE,
-                port: process.env.MYSQLPORT
-            }
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: 'Database connection failed',
-            error: error.message
-        });
-    }
-});
-
-// Add this new route before startServer()
-app.get('/api/debug/pda', async (req, res) => {
-    try {
-        const [rows] = await pool.query('SELECT id, username, role FROM PDA');
-        res.json({
-            success: true,
-            count: rows.length,
-            data: rows
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
-});
-
-// Add this new route before startServer()
-app.get('/api/init/pda', async (req, res) => {
-    try {
-        const createTableSQL = `
-            CREATE TABLE IF NOT EXISTS PDA (
-                id INT PRIMARY KEY AUTO_INCREMENT,
-                username VARCHAR(50) NOT NULL UNIQUE,
-                password VARCHAR(50) NOT NULL,
-                role ENUM('admin', 'plumber') NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        `;
-        
-        await pool.query(createTableSQL);
-        
-        // Insert default admin user if none exists
-        const insertDefaultSQL = `
-            INSERT IGNORE INTO PDA (username, password, role) 
-            VALUES ('admin', 'admin123', 'admin')
-        `;
-        
-        await pool.query(insertDefaultSQL);
-
-        res.json({
-            success: true,
-            message: 'PDA table created successfully'
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
-});
-
-// Add find-port function
-const findAvailablePort = async (startPort) => {
-    let port = startPort;
-    while (port < startPort + 50) { // Try next 50 ports
-        try {
-            await new Promise((resolve, reject) => {
-                const server = app.listen(port, () => {
-                    server.close();
-                    resolve();
-                }).on('error', () => {
-                    reject();
-                });
-            });
-            return port;
-        } catch {
-            port++;
-        }
-    }
-    throw new Error('No available ports found');
-};
-
-// Update the server start function
-const startServer = async () => {
-    try {
-        const port = await findAvailablePort(PORT);
-        const server = app.listen(port, '0.0.0.0', () => {
-            console.log('\x1b[36m%s\x1b[0m', `Server Status: RUNNING`);
-            console.log(`URL: http://localhost:${port}`);
-            console.log(`Press CTRL + C to stop the server`);
-        });
-
-        // Add error handler for the server
-        server.on('error', (error) => {
-            console.error('\x1b[31m%s\x1b[0m', 'Server Error:', error.message);
-            process.exit(1);
-        });
-
-        // Add graceful shutdown
-        process.on('SIGTERM', () => {
-            console.log('Received SIGTERM. Performing graceful shutdown...');
-            server.close(() => {
-                console.log('Server closed. Exiting process.');
-                process.exit(0);
-            });
-        });
-    } catch (error) {
-        console.error('\x1b[31m%s\x1b[0m', 'Failed to start server:', error.message);
-        process.exit(1);
-    }
-};
-
-startServer();
-
-// At the bottom of your server.js file
+// Start the server
 app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+    console.log(`Server is running on http://localhost:${PORT}`);
+    console.log(`Connected to MySQL database`);
 });
