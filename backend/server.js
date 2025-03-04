@@ -20,23 +20,25 @@ const PORT = process.env.PORT || 5000;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Updated CORS configuration
-const corsOptions = {
-    origin: function (origin, callback) {
-        const allowedOrigins = ['http://localhost:3000', 'http://localhost:3001', 'https://reporting-system-hatakinandiz-antmans-projects-0c115cbb.vercel.app'];
-        if (!origin || allowedOrigins.indexOf(origin) !== -1) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept']
-};
+import corsConfig from './config/cors.config.js';
 
-app.use(cors(corsOptions));
-app.options('*', cors(corsOptions));
+// Apply CORS configuration before other middleware
+app.use(cors(corsConfig));
+
+// Handle preflight requests
+app.options('*', cors(corsConfig));
+
+// Add security headers middleware
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Credentials', 'true');
+    res.header('Access-Control-Allow-Origin', req.headers.origin);
+    res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
+    res.header(
+        'Access-Control-Allow-Headers',
+        'Origin, X-Requested-With, Content-Type, Accept, Authorization'
+    );
+    next();
+});
 
 // Add request logging middleware
 app.use((req, res, next) => {
@@ -46,11 +48,11 @@ app.use((req, res, next) => {
 
 // Create a connection pool to the MySQL database
 const pool = mysql.createPool({
-    host: process.env.MYSQLHOST || 'caboose.proxy.rlwy.net',
+    host: process.env.MYSQLHOST || 'mainline.proxy.rlwy.net',
     user: process.env.MYSQLUSER || 'root',
-    password: process.env.MYSQLPASSWORD || 'abprarCiahmGndHJTmRUkQeVKAPsuBYB',
+    password: process.env.MYSQLPASSWORD || 'wFSHdbhmjhObeJlmXmtGlgQZLDkDzruC',
     database: process.env.MYSQLDATABASE || 'railway',
-    port: process.env.MYSQLPORT || 11009,
+    port: process.env.MYSQLPORT || 41412,
     ssl: {
         rejectUnauthorized: false
     },
@@ -77,7 +79,18 @@ pool.on('error', (err) => {
 // Initialize database tables
 const initDatabase = async () => {
     try {
-        // Create list_report table
+        // First, create PDA table
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS PDA (
+                id INT PRIMARY KEY AUTO_INCREMENT,
+                username VARCHAR(50) NOT NULL UNIQUE,
+                password VARCHAR(50) NOT NULL,
+                role ENUM('admin', 'plumber') NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+
+        // Then create list_report table
         await pool.query(`
             CREATE TABLE IF NOT EXISTS list_report (
                 id INT PRIMARY KEY AUTO_INCREMENT,
@@ -92,6 +105,7 @@ const initDatabase = async () => {
                 location VARCHAR(100),
                 status ENUM('pending', 'working', 'completed') DEFAULT 'pending',
                 plumber_id INT,
+                accomplish_proof LONGTEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (plumber_id) REFERENCES PDA(id)
             )
@@ -101,34 +115,13 @@ const initDatabase = async () => {
         await pool.query(`
             CREATE TABLE IF NOT EXISTS \`accomplish-report\` (
                 id INT PRIMARY KEY AUTO_INCREMENT,
-                report_id INT NOT NULL,
-                departure_time TIME,
-                arrival_time TIME,
+                report_id INT,
+                departure_time VARCHAR(10),
+                arrival_time VARCHAR(10),
                 accomplish_date DATE,
                 accomplish_proof LONGTEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (report_id) REFERENCES list_report(id)
-            )
-        `);
-
-        // Create approved_reports table
-        await pool.query(`
-            CREATE TABLE IF NOT EXISTS approved_reports (
-                id INT PRIMARY KEY AUTO_INCREMENT,
-                client_name VARCHAR(100) NOT NULL,
-                date DATE NOT NULL,
-                address TEXT NOT NULL,
-                contact_no VARCHAR(20) NOT NULL,
-                service_description TEXT,
-                nature_of_service VARCHAR(100),
-                location VARCHAR(100),
-                proof LONGBLOB,
-                departure_time TIME,
-                arrival_time TIME,
-                accomplish_date DATE,
-                accomplish_proof LONGTEXT,
-                plumber_username VARCHAR(50),
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         `);
 
@@ -363,31 +356,46 @@ app.post('/api/report/:id/approve', async (req, res) => {
 // POST route for user login
 app.post('/api/login', async (req, res) => {
     const { username, password, role } = req.body;
-    console.log('Login attempt:', { username, role });
 
     try {
-        const [rows] = await pool.query(
-            'SELECT * FROM PDA WHERE username = ? AND password = ? AND role = ?',
-            [username, password, role]
+        // Query the database for user with matching username AND role
+        const [users] = await pool.query(
+            'SELECT * FROM PDA WHERE username = ? AND role = ?',
+            [username, role]
         );
-        
-        if (rows.length > 0) {
-            res.status(200).json({ 
-                success: true,
-                message: 'Login successful', 
-                user: rows[0] 
-            });
-        } else {
-            res.status(401).json({ 
+
+        const user = users[0];
+
+        if (!user) {
+            return res.status(401).json({
                 success: false,
-                message: 'Invalid credentials' 
+                message: 'Invalid username or role'
             });
         }
+
+        // Check password
+        if (user.password !== password) { // Note: In production, use proper password hashing
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid password'
+            });
+        }
+
+        // Create session or token
+        const token = 'your-token-generation-logic'; // Implement proper token generation
+
+        res.json({
+            success: true,
+            message: 'Login successful',
+            username: user.username,
+            role: user.role,
+            token: token
+        });
     } catch (error) {
         console.error('Login error:', error);
-        res.status(500).json({ 
+        res.status(500).json({
             success: false,
-            message: error.message 
+            message: 'Internal server error'
         });
     }
 });
@@ -732,7 +740,7 @@ const findAvailablePort = async (startPort) => {
 const startServer = async () => {
     try {
         const port = await findAvailablePort(PORT);
-        const server = app.listen(port, () => {
+        const server = app.listen(port, '0.0.0.0', () => {
             console.log('\x1b[36m%s\x1b[0m', `Server Status: RUNNING`);
             console.log(`URL: http://localhost:${port}`);
             console.log(`Press CTRL + C to stop the server`);
@@ -760,5 +768,7 @@ const startServer = async () => {
 
 startServer();
 
-// Remove or comment out the old app.listen call
-// app.listen(PORT, () => { ... });
+// At the bottom of your server.js file
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+});
