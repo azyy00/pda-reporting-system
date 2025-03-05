@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Routing System Test</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <style>
+        #map { height: 600px; width: 100%; }
+        .controls { margin: 20px; padding: 10px; background: #f5f5f5; }
+        select, button { margin: 5px; padding: 5px; }
+        #routeInfo {
+            margin: 20px;
+            padding: 15px;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .node-list {
+            margin-top: 10px;
+            font-family: monospace;
+        }
+        .intermediate-node {
+            color: #0066cc;
+            font-weight: bold;
+        }
+        .node-list {
+            line-height: 1.5;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        .node-label {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #666;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls">
+        <select id="startPoint"></select>
+        <select id="endPoint"></select>
+        <button onclick="findRoute()">Find Route</button>
+        <button onclick="clearMap()">Clear Map</button>
+    </div>
+    <div id="routeInfo">
+        <h3>Route Information:</h3>
+        <div id="nodeSequence" class="node-list"></div>
+        <div id="totalDistance"></div>
+    </div>
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Simplified Node class
+        class Node {
+            constructor(id, lat, lon) {
+                this.id = id;
+                this.lat = lat;
+                this.lon = lon;
+            }
+        }
+
+        class RoutingSystem {
+            constructor() {
+                this.nodes = new Map();
+                // Define graph with direct node connections
+                this.graph = {
+                    "A1": { "A2": 1, "A3": 1 },
+                    "A2": { "B1": 1, "A1": 1, "A4": 1 },
+                    "A3": { "A1": 1, "B2": 1, "A7": 1, "B10": 1 },
+                    "A4": { "A2": 1, "A5": 1, "B6": 1 },
+                    "A5": { "A4": 1, "A6": 1, "A8": 1, "A10": 1 },
+                    "A6": { "A5": 1, "A7": 1 },
+                    "A7": { "A3": 1, "A8": 1, "A6": 1, "C4": 1 },
+                    "A8": { "A7": 1, "A9": 1, "A5": 1, "C5": 1 },
+                    "A9": { "A8": 1, "A10": 1, "D1": 1, "C9": 1 },
+                    "A10": { "A9": 1, "B6": 1, "A5": 1, "D4": 1 },
+                    "B1": { "B3": 1, "A2": 1, "B2": 1},
+                    "B2": { "B1": 1, "A3": 1, "C2": 1 },
+                    "B3": { "B5": 1, "B4": 1, "B1": 1 },
+                    "B4": { "B3": 1, "E2": 1, "B6": 1, "B7": 1 },
+                    "B5": { "F10": 1, "B3": 1 },
+                    "B6": { "B4": 1, "A4": 1, "A10": 1, "B8": 1 },
+                    "B7": { "B9": 1, "B4": 1, "B8": 1 },
+                    "B8": { "B7": 1, "B6": 1, "D4": 1, "D7": 1 },
+                    "B9": { "G1": 1, "B7": 1 },
+                    "B10": { "A3": 1, "C4": 1, "C1": 1 },
+                    "C1": { "C2": 1, "C3": 1, "B10": 1 },
+                    "C2": { "B2": 1, "C1": 1 },
+                    "C3": { "C1": 1},
+                    "C4": { "A7": 1, "B10": 1, "C6": 1, "C5": 1 },
+                    "C5": { "C4": 1, "A8": 1, "C7": 1, "C9": 1 },
+                    "C6": { "C4": 1, "C7": 1 },
+                    "C7": { "C5": 1, "C6": 1, "C8": 1 },
+                    "C8": { "C7": 1, "H1": 1 },
+                    "C9": { "C5": 1, "C10": 1, "A9": 1 },
+                    "C10":{ "C9": 1, "D1": 1, "D3": 1 },
+                    "D1": { "C10": 1, "A9": 1, "D2": 1, "D4": 1 },
+                    "D2": { "D5": 1, "D1": 1, "D3": 1 },
+                    "D3": { "C10": 1, "D2": 1, "G10": 1 },
+                    "D4": { "A10": 1, "B8": 1, "D5": 1, "D1": 1 },
+                    "D5": { "D4": 1, "D6": 1, "D2": 1 },
+                    "D6": { "D5": 1, "D7": 1 },
+                    "D7": { "D6": 1, "D8": 1, "B8": 1 },
+                    "D8": { "D7": 1, "D9": 1, "G4": 1 },
+                    "D9": { "D8": 1, "D10": 1, "G3": 1 },
+                    "D10": { "D9": 1, "E1": 1 },
+                    "E1": { "D10": 1, "E2": 1, "G1": 1, "F3": 1 },
+                    "E2": { "F9": 1, "E1": 1, "B4": 1 },
+                    "E3": { "F4": 1, "F10": 1, "F9": 1 },
+                    "E4": { "E5": 1, "F5": 1, "E7": 1 },
+                    "E5": { "E4": 1, "E6": 1 },
+                    "E6": { "E5": 1, "E7": 1, "E8": 1 },
+                    "E7": { "E4": 1, "E6": 1, "E9": 1 },
+                    "E8": { "E6": 1, "E9": 1, "E10": 1 },
+                    "E9": { "E7": 1, "E8": 1, "F1": 1 },
+                    "E10": { "E8": 1, "F1": 1, "F2": 1 },
+                    "F1": { "E10": 1, "E9": 1, "F3": 1 },
+                    "F2": { "E10": 1, "F3": 1 },
+                    "F3": { "F2": 1, "F1": 1, "E1": 1 },
+                    "F4": { "F5": 1, "E3": 1, "F7": 1 },
+                    "F5": { "E4": 1, "F4": 1, "F6": 1 },
+                    "F6": { "F5": 1, "F7": 1, "F8": 1 },
+                    "F7": { "F4": 1, "F6": 1 },
+                    "F8": { "F6": 1, "F9": 1 },
+                    "F9": { "F8": 1, "E2": 1, "E3": 1 },
+                    "F10": { "E3": 1, "B5": 1 },
+                    "G1": { "E1": 1, "B9": 1, "G2": 1 },
+                    "G2": { "G1": 1 },
+                    "G3": { "D9": 1 },
+                    "G4": { "D8": 1, "G5": 1 },
+                    "G5": { "G4": 1, "G6": 1 },
+                    "G6": { "G5": 1, "G7": 1 },
+                    "G7": { "G6": 1, "G8": 1 },
+                    "G8": { "G7": 1, "G9": 1 },
+                    "G9": { "G8": 1, "G10": 1 },
+                    "G10": { "D3": 1, "G9": 1 },
+                    "H1": { "C8": 1, "G10": 1 }
+                };
+                this.initializeNodes();
+            }
+
+            initializeNodes() {
+                // Only initialize nodes that are in the graph
+                const nodeIds = new Set([
+                    ...Object.keys(this.graph),
+                    ...Object.values(this.graph).flatMap(obj => Object.keys(obj))
+                ]);
+
+                const coordinates = {
+                 'A1': [13.699208, 123.488681], 'A2': [13.699149, 123.488221],
+            'A3': [13.699368, 123.489980], 'A4': [13.698364, 123.488196],
+            'A5': [13.698301, 123.489024], 'A6': [13.698728, 123.489034],
+            'A7': [13.698762, 123.490014], 'A8': [13.698245, 123.490011],
+            'A9': [13.697875, 123.490022], 'A10': [13.697858, 123.489030],
+            'B1': [13.699606, 123.488171], 'B2': [13.700247, 123.489926],
+            'B3': [13.699146, 123.486900], 'B4': [13.697783, 123.486905],
+            'B5': [13.698998, 123.486036], 'B6': [13.697838, 123.488179],
+            'B7': [13.696867, 123.486868], 'B8': [13.696861, 123.488140],
+            'B9': [13.696837, 123.486491], 'B10': [13.699646, 123.491924],
+            'C1': [13.700565, 123.491895], 'C2': [13.700402, 123.490970],
+            'C3': [13.700838, 123.492998], 'C4': [13.698776, 123.491974],
+            'C5': [13.698165, 123.492020], 'C6': [13.698856, 123.494610],
+            'C7': [13.698109, 123.494595], 'C8': [13.697762, 123.495973],
+            'C9': [13.697909, 123.492027], 'C10': [13.696925, 123.492063],
+            'D1': [13.696867, 123.490069], 'D2': [13.696142, 123.490097],
+            'D3': [13.696348, 123.492127], 'D4': [13.696903, 123.489051],
+            'D5': [13.696022, 123.489160], 'D6': [13.695563, 123.489277],
+            'D7': [13.695309, 123.488162], 'D8': [13.695217, 123.487718],
+            'D9': [13.694362, 123.484679], 'D10': [13.694148, 123.483893],
+            'E1': [13.696391, 123.483597], 'E2': [13.697178, 123.483450],
+            'E3': [13.698649, 123.483274], 'E4': [13.699137, 123.481457],
+            'E5': [13.699375, 123.480658], 'E6': [13.698253, 123.480420],
+            'E7': [13.698149, 123.481462], 'E8': [13.697806, 123.480417],
+            'E9': [13.697720, 123.481495], 'E10': [13.696611, 123.480873],
+            'F1': [13.697021, 123.481569], 'F2': [13.695979, 123.481021],
+            'F3': [13.696077, 123.481812], 'F4': [13.698843, 123.482426],
+            'F5': [13.699074, 123.481638], 'F6': [13.698610, 123.481601],
+            'F7': [13.698465, 123.482325], 'F8': [13.697695, 123.481662],
+            'F9': [13.697941, 123.483354], 'F10': [13.698885, 123.485161],
+            'G1': [13.696780215809977, 123.48597164839553], 'G2': [13.695886, 123.485995],
+            'G3': [13.693068, 123.485034], 'G4': [13.694358, 123.487732],
+            'G5': [13.694223, 123.487709], 'G6': [13.693819, 123.487637],
+            'G7': [13.692837, 123.487414], 'G8': [13.693722, 123.489786],
+            'G9': [13.693317, 123.489903], 'G10': [13.693009, 123.489996],
+            'H1': [13.697165, 123.495206]
+                };
+
+                nodeIds.forEach(id => {
+                    if (coordinates[id]) {
+                        this.nodes.set(id, new Node(id, ...coordinates[id]));
+                    }
+                });
+            }
+
+            dijkstra(startId, endId) {
+                const distances = {};
+                const previous = {};
+                const unvisited = new Set();
+
+                // Initialize distances
+                Object.keys(this.graph).forEach(node => {
+                    distances[node] = node === startId ? 0 : Infinity;
+                    previous[node] = null;
+                    unvisited.add(node);
+                });
+
+                while (unvisited.size > 0) {
+                    // Find the unvisited node with smallest distance
+                    const current = Array.from(unvisited)
+                        .reduce((min, node) => 
+                            distances[node] < distances[min] ? node : min
+                        );
+
+                    if (current === endId || distances[current] === Infinity) {
+                        break;
+                    }
+
+                    unvisited.delete(current);
+
+                    // Update distances to neighbors
+                    Object.entries(this.graph[current] || {}).forEach(([neighbor, weight]) => {
+                        if (unvisited.has(neighbor)) {
+                            const newDistance = distances[current] + weight;
+                            if (newDistance < distances[neighbor]) {
+                                distances[neighbor] = newDistance;
+                                previous[neighbor] = current;
+                            }
+                        }
+                    });
+                }
+
+                // Build the path
+                const path = [];
+                let current = endId;
+                while (current !== null) {
+                    path.unshift(current);
+                    current = previous[current];
+                }
+
+                return path.length > 1 ? path : null;
+            }
+        }
+
+        // Map and visualization logic
+        let map;
+        let router;
+        let currentRoute = null;
+        let markers = [];
+
+        function initMap() {
+            map = L.map('map').setView([13.697858, 123.489030], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            router = new RoutingSystem();
+            populateDropdowns();
+            addAllPoints();
+        }
+
+        function addAllPoints() {
+            router.nodes.forEach((node, id) => {
+                // Add circle marker
+                L.circleMarker([node.lat, node.lon], {
+                    radius: 5,
+                    color: '#3388ff',
+                    fillColor: '#3388ff',
+                    fillOpacity: 0.5
+                }).addTo(map).bindPopup(id);
+
+                // Add permanent label
+                L.marker([node.lat, node.lon], {
+                    icon: L.divIcon({
+                        className: 'node-label',
+                        html: id,
+                        iconSize: [20, 20],
+                        iconAnchor: [10, -5]
+                    })
+                }).addTo(map);
+            });
+
+            // Add connections visualization
+            Object.entries(router.graph).forEach(([nodeId, connections]) => {
+                const node1 = router.nodes.get(nodeId);
+                Object.keys(connections).forEach(connectedId => {
+                    const node2 = router.nodes.get(connectedId);
+                    if (node1 && node2) {
+                        L.polyline(
+                            [[node1.lat, node1.lon], [node2.lat, node2.lon]], 
+                            {
+                                color: '#666',
+                                weight: 1,
+                                opacity: 0.5,
+                                dashArray: '4'
+                            }
+                        ).addTo(map);
+                    }
+                });
+            });
+        }
+
+        function clearMap() {
+            if (currentRoute) {
+                map.removeLayer(currentRoute);
+            }
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+        }
+
+        async function getOSRMRoute(start, end) {
+            const startNode = router.nodes.get(start);
+            const endNode = router.nodes.get(end);
+            const url = `https://router.project-osrm.org/route/v1/driving/${startNode.lon},${startNode.lat};${endNode.lon},${endNode.lat}?overview=full&geometries=geojson`;
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.code === 'Ok' && data.routes.length > 0) {
+                    return data.routes[0].geometry.coordinates;
+                }
+                throw new Error('No route found');
+            } catch (error) {
+                console.error('OSRM routing failed:', error);
+                return null;
+            }
+        }
+
+        async function findIntermediateNodes(coordinates) {
+            const nodes = [];
+            const threshold = 0.0001; // Proximity threshold
+
+            for (const [id, node] of router.nodes) {
+                for (let i = 0; i < coordinates.length - 1; i++) {
+                    const lineStart = coordinates[i];
+                    const lineEnd = coordinates[i + 1];
+                    
+                    // Check if node is near the line segment
+                    if (isPointNearLineSegment(
+                        [node.lat, node.lon],
+                        [lineStart[0], lineStart[1]],
+                        [lineEnd[0], lineEnd[1]],
+                        threshold
+                    )) {
+                        nodes.push(id);
+                        break;
+                    }
+                }
+            }
+            return nodes;
+        }
+
+        function isPointNearLineSegment(point, start, end, threshold) {
+            const d = distanceToLineSegment(point, start, end);
+            return d < threshold;
+        }
+
+        function distanceToLineSegment(point, start, end) {
+            const [x, y] = point;
+            const [x1, y1] = start;
+            const [x2, y2] = end;
+
+            const A = x - x1;
+            const B = y - y1;
+            const C = x2 - x1;
+            const D = y2 - y1;
+
+            const dot = A * C + B * D;
+            const len_sq = C * C + D * D;
+            let param = -1;
+
+            if (len_sq !== 0) param = dot / len_sq;
+
+            let xx, yy;
+
+            if (param < 0) {
+                xx = x1;
+                yy = y1;
+            } else if (param > 1) {
+                xx = x2;
+                yy = y2;
+            } else {
+                xx = x1 + param * C;
+                yy = y1 + param * D;
+            }
+
+            const dx = x - xx;
+            const dy = y - yy;
+
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        async function drawPath(path) {
+            clearMap();
+            
+            if (!path) {
+                console.error('No valid path found');
+                return;
+            }
+
+            // Redraw all points with their labels
+            addAllPoints();
+
+            // Draw the selected route
+            for (let i = 0; i < path.length - 1; i++) {
+                const node1 = router.nodes.get(path[i]);
+                const node2 = router.nodes.get(path[i + 1]);
+                
+                const line = L.polyline(
+                    [[node1.lat, node1.lon], [node2.lat, node2.lon]], 
+                    {
+                        color: 'red',
+                        weight: 4,
+                        opacity: 0.8
+                    }
+                ).addTo(map);
+                
+                currentRoute = line;
+            }
+
+            // Highlight nodes in the path
+            path.forEach((nodeId, index) => {
+                const node = router.nodes.get(nodeId);
+                const marker = L.marker([node.lat, node.lon], {
+                    icon: L.divIcon({
+                        className: 'path-node',
+                        html: `<div style="background: #ff4444; 
+                                      padding: 3px; 
+                                      border-radius: 50%; 
+                                      border: 2px solid white;
+                                      width: 24px;
+                                      height: 24px;
+                                      text-align: center;
+                                      line-height: 24px;
+                                      color: white;
+                                      font-weight: bold;
+                                      font-size: 14px;">${index + 1}</div>`
+                    })
+                }).addTo(map);
+                markers.push(marker);
+            });
+
+            // Update route information
+            displayRouteInfo(path);
+            
+            // Fit map to show all nodes
+            const bounds = L.latLngBounds(path.map(id => {
+                const node = router.nodes.get(id);
+                return [node.lat, node.lon];
+            }));
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+
+        function displayRouteInfo(path) {
+            const nodeSequence = document.getElementById('nodeSequence');
+            nodeSequence.innerHTML = `
+                <strong>Path:</strong><br>
+                ${path.map((node, index) => 
+                    `${index + 1}. ${node}`
+                ).join(' → ')}
+            `;
+        }
+
+        function calculateDistance(coord1, coord2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = (coord2.lat - coord1.lat) * Math.PI / 180;
+            const dLon = (coord2.lon - coord1.lon) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                     Math.cos(coord1.lat * Math.PI / 180) * Math.cos(coord2.lat * Math.PI / 180) *
+                     Math.sin(dLon/2) * Math.sin(dLon/2);
+            return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+
+        async function findRoute() {
+            const start = document.getElementById('startPoint').value;
+            const end = document.getElementById('endPoint').value;
+            const path = router.dijkstra(start, end);
+            await drawPath(path);
+        }
+
+        function populateDropdowns() {
+            const points = Array.from(router.nodes.keys()).sort();
+            const startSelect = document.getElementById('startPoint');
+            const endSelect = document.getElementById('endPoint');
+            
+            startSelect.innerHTML = '';
+            endSelect.innerHTML = '';
+            
+            points.forEach(point => {
+                startSelect.add(new Option(point, point));
+                endSelect.add(new Option(point, point));
+            });
+        }
+
+        // Initialize when page loads
+        window.onload = initMap;
+    </script>
+</body>
+</html>
