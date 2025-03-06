@@ -9,6 +9,7 @@ import Market from '../assets/supermarket.png';
 import School from '../assets/school.png'; 
 import Shop from '../assets/shop.png'; 
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './Map.css';
 
 // Update the routingStyle with Bootstrap-like styling
 const routingStyle = `
@@ -272,6 +273,30 @@ function dijkstra(graph, start, end) {
   return path;
 }
 
+const getStatusBadge = (status) => {
+  switch(status) {
+    case 'working':
+      return '<span class="report-status-badge bg-primary text-white">In Progress</span>';
+    case 'completed':
+      return '<span class="report-status-badge bg-success text-white">Completed</span>';
+    case 'pending':
+    default:
+      return '<span class="report-status-badge bg-warning text-dark">Pending</span>';
+  }
+};
+
+const getPlumberInfo = (report) => {
+  if (report.plumber_username) {
+    return `
+      <div class="plumber-info ${report.status === 'completed' ? 'completed' : ''}">
+        <i class="bi ${report.status === 'completed' ? 'bi-check-circle-fill' : 'bi-person-check-fill'}"></i>
+        <span>${report.plumber_username} ${report.status === 'completed' ? 'completed this report' : 'accepted this report'}</span>
+      </div>
+    `;
+  }
+  return '';
+};
+
 const Map = () => {
   // Add this state for path information
   const [pathInfo, setPathInfo] = useState({ distance: 0, nodes: [] });
@@ -439,66 +464,66 @@ const Map = () => {
 
                 // Create popup content
                 const popupContent = `
-                  <div style="min-width: 300px;">
-                    <h4 class="bg-primary text-white p-2 mb-3" style="text-align: center;">Report Details</h4>
-                    ${report.proof ? `
-                      <div style="text-align: center; margin-bottom: 15px;">
-                        <img 
-                          src="${report.proof}"
-                          alt="Report Image" 
-                          style="
-                            max-width: 100%;
-                            height: 200px;
-                            object-fit: cover;
-                            border-radius: 4px;
-                            margin-bottom: 10px;
-                          "
-                          onload="console.log('Image loaded successfully')"
-                          onerror="
-                            console.error('Image failed to load:', this.src);
-                            this.parentElement.innerHTML='<div class=text-danger>Image not available</div>';
-                          "
-                        />
-                      </div>
-                    ` : '<div class="text-muted text-center py-2">No image attached</div>'}
-                    <table class="table table-borderless mb-0">
-                      <tbody>
-                        <tr>
-                          <td><strong>Client:</strong></td>
-                          <td>${report.client_name}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>Date:</strong></td>
-                          <td>${new Date(report.date).toLocaleDateString()}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>Address:</strong></td>
-                          <td>${report.address}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>Contact:</strong></td>
-                          <td>${report['contact no.']}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>Description:</strong></td>
-                          <td>${report.service_description}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>Service:</strong></td>
-                          <td>${report['nature of service']}</td>
-                        </tr>
-                        <tr>
-                          <td><strong>Status:</strong></td>
-                          <td>
-                            <span class="badge" style="background-color: #ffc107; color: #000;">
-                              Pending
-                            </span>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                `;
+  <div class="report-popup-container">
+    <div class="report-popup-header">
+      <h5 class="mb-0">Report Details</h5>
+    </div>
+
+    ${report.proof ? `
+      <div class="report-image-wrapper">
+        <img
+          src="${report.proof}"
+          alt="Report Image"
+          onerror="this.parentElement.style.display='none'"
+        />
+      </div>
+    ` : ''}
+
+    <div class="report-popup-content">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        ${getStatusBadge(report.status)}
+        <span class="text-muted small">Date: ${new Date(report.date).toLocaleDateString()}</span>
+      </div>
+
+      ${getPlumberInfo(report)}
+
+      <div class="report-info-block">
+        <div class="fw-bold mb-1">
+          <span class="report-field-label">Name:</span> ${report.client_name}
+        </div>
+        <div class="small text-muted">
+          <span class="report-field-label">Contact:</span> ${report['contact no.']}
+        </div>
+      </div>
+
+      <div class="report-info-block">
+        <div class="mb-1">
+          <span class="report-field-label">Address:</span> ${report.address}
+        </div>
+        <div>
+          <span class="report-field-label">Service:</span> ${report['nature of service']}
+        </div>
+      </div>
+
+      <div class="report-description-block">
+        <span class="report-field-label">Details:</span> ${report.service_description}
+      </div>
+
+      ${report.status === 'completed' ? `
+        <div class="completion-details mt-3">
+          <div class="completion-info-block">
+            <div><strong>Completed On:</strong> ${new Date(report.accomplish_date).toLocaleDateString()}</div>
+            <div><strong>Service Time:</strong></div>
+            <div class="ms-3">
+              <small>Departure: ${report.departure_time}</small><br>
+              <small>Arrival: ${report.arrival_time}</small>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  </div>
+`;
 
                 // First bind the popup
                 const popup = L.popup({
@@ -510,11 +535,17 @@ const Map = () => {
                 }).setContent(popupContent);
 
                 reportMarker.bindPopup(popup);
-
-                // Then add click handler
-                reportMarker.on('click', () => {
+                
+                // Automatically open the popup after a short delay
+                setTimeout(() => {
                   reportMarker.openPopup();
-                });
+                }, 500); // 500ms delay to ensure smooth transition
+
+                // Center map on marker with some padding
+                const bounds = L.latLngBounds([lat, lng]);
+                bounds.extend([lat + 0.001, lng + 0.001]); // Add some padding
+                bounds.extend([lat - 0.001, lng - 0.001]); // Add some padding
+                mapRef.current.fitBounds(bounds);
               } else {
                 console.error('Failed to fetch report:', response.status);
               }

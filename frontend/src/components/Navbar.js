@@ -10,7 +10,6 @@ const Navbar = ({ onLogout }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(true);
-    const [showDropdown, setShowDropdown] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const modalRef = useRef(null);
     const toastRef = useRef(null);
@@ -42,41 +41,6 @@ const Navbar = ({ onLogout }) => {
         }
     }, []);
 
-    // Close dropdown when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (!event.target.closest('.nav-item.dropdown')) {
-                setShowDropdown(false);
-            }
-        };
-
-        document.addEventListener('click', handleClickOutside);
-        return () => {
-            document.removeEventListener('click', handleClickOutside);
-        };
-    }, []);
-
-    // Close dropdown when route changes
-    useEffect(() => {
-        setShowDropdown(false);
-    }, [location.pathname]);
-
-    // Add this useEffect for scroll handling
-    useEffect(() => {
-        const handleScroll = () => {
-            const navbar = document.querySelector('.custom-navbar');
-            if (window.scrollY > 0) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
-        };
-
-        window.addEventListener('scroll', handleScroll);
-        return () => {
-            window.removeEventListener('scroll', handleScroll);
-        };
-    }, []);
 
     const handleLogout = async () => {
         try {
@@ -130,11 +94,6 @@ const Navbar = ({ onLogout }) => {
     };
 
     const isActive = (path) => location.pathname === path;
-
-    const handleDropdownClick = (e) => {
-        e.stopPropagation(); // Prevent click from bubbling up
-        setShowDropdown(!showDropdown);
-    };
 
     return (
         <>
@@ -222,45 +181,14 @@ const Navbar = ({ onLogout }) => {
 
                     <div className={`collapse navbar-collapse ${!isCollapsed ? 'show' : ''}`}>
                         <ul className="navbar-nav ms-auto mb-2 mb-lg-0">
-                            <li className="nav-item dropdown">
-                                <button 
-                                    className={`btn nav-link nav-item-hover dropdown-toggle d-flex align-items-center ${showDropdown ? 'active' : ''}`}
-                                    onClick={handleDropdownClick}
-                                    aria-expanded={showDropdown}
+                            <li className="nav-item">
+                                <Link 
+                                    className={`nav-link nav-item-hover ${isActive('/report') ? 'active' : ''}`}
+                                    to="/report"
                                 >
                                     <i className="bi bi-file-text me-1"></i>
                                     Report
-                                    <i className={`bi bi-chevron-down ms-1 small ${showDropdown ? 'rotate' : ''}`}></i>
-                                </button>
-                                <ul className={`dropdown-menu ${showDropdown ? 'show' : ''}`}>
-                                    <li>
-                                        <Link 
-                                            className="dropdown-item" 
-                                            to="/report"
-                                        >
-                                            <i className="bi bi-journal-plus me-2"></i>
-                                            New Report
-                                        </Link>
-                                    </li>
-                                    <li>
-                                        <Link 
-                                            className="dropdown-item" 
-                                            to="/reporting-list"
-                                        >
-                                            <i className="bi bi-list-check me-2"></i>
-                                            Pending Reports
-                                        </Link>
-                                    </li>
-                                    <li>
-                                        <Link 
-                                            className="dropdown-item" 
-                                            to="/approved-reports"
-                                        >
-                                            <i className="bi bi-journal-check me-2"></i>
-                                            Approved Reports
-                                        </Link>
-                                    </li>
-                                </ul>
+                                </Link>
                             </li>
                             <li className="nav-item">
                                 <Link 

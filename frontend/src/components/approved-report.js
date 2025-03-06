@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './approved-report.css';
+import ReportNav from './ReportNav.js';
 
 const ApprovedReports = () => {
     const [approvedReports, setApprovedReports] = useState([]);
@@ -112,183 +113,186 @@ const ApprovedReports = () => {
     }
 
     return (
-        <div className="approved-reports-container">
-            <div className="header-section">
-                <div className="d-flex justify-content-between align-items-center mb-4">
-                    <h2 className="text-primary mb-0">
-                        <i className="bi bi-check-circle-fill me-2"></i>
-                        Approved Reports
-                    </h2>
-                    <div className="header-controls d-flex align-items-center gap-3">
-                        <div className="search-container">
-                            <div className="input-group">
-                                <span className="input-group-text">
-                                    <i className="bi bi-search"></i>
-                                </span>
-                                <input
-                                    type="text"
-                                    className="form-control"
-                                    placeholder="Search reports..."
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                />
-                                {searchTerm && (
-                                    <span className="input-group-text clear-search" onClick={() => setSearchTerm('')}>
-                                        <i className="bi bi-x-circle-fill"></i>
+        <div className="d-flex">
+            <ReportNav />
+            <div className="approved-reports-container" style={{ marginLeft: '250px', width: 'calc(100% - 250px)' }}>
+                <div className="header-section">
+                    <div className="d-flex justify-content-between align-items-center mb-4">
+                        <h2 className="text-primary mb-0">
+                            <i className="bi bi-check-circle-fill me-2"></i>
+                            Approved Reports
+                        </h2>
+                        <div className="header-controls d-flex align-items-center gap-3">
+                            <div className="search-container">
+                                <div className="input-group">
+                                    <span className="input-group-text">
+                                        <i className="bi bi-search"></i>
                                     </span>
-                                )}
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        placeholder="Search reports..."
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                    />
+                                    {searchTerm && (
+                                        <span className="input-group-text clear-search" onClick={() => setSearchTerm('')}>
+                                            <i className="bi bi-x-circle-fill"></i>
+                                        </span>
+                                    )}
+                                </div>
                             </div>
+                            <button 
+                                className="btn btn-outline-primary"
+                                onClick={fetchApprovedReports}
+                                title="Refresh"
+                            >
+                                <i className="bi bi-arrow-clockwise"></i>
+                            </button>
                         </div>
-                        <button 
-                            className="btn btn-outline-primary"
-                            onClick={fetchApprovedReports}
-                            title="Refresh"
-                        >
-                            <i className="bi bi-arrow-clockwise"></i>
-                        </button>
+                    </div>
+                    <div className="search-info-container">
+                        <div className="alert alert-info mb-0" role="alert">
+                            <i className="bi bi-info-circle-fill me-2"></i>
+                            Showing {sortedReports.length} of {approvedReports.length} reports
+                            {searchTerm && (
+                                <span className="ms-2">
+                                    (Filtered by: "{searchTerm}")
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
-                <div className="search-info-container">
-                    <div className="alert alert-info mb-0" role="alert">
-                        <i className="bi bi-info-circle-fill me-2"></i>
-                        Showing {sortedReports.length} of {approvedReports.length} reports
-                        {searchTerm && (
-                            <span className="ms-2">
-                                (Filtered by: "{searchTerm}")
-                            </span>
+
+                <div className="table-responsive">
+                    <table className="table table-hover">
+                        <thead className="table-light">
+                            <tr>
+                                <th onClick={() => sortData('client_name')} className="sortable-header">
+                                    Client Name {sortConfig.key === 'client_name' && (
+                                        <i className={`bi bi-arrow-${sortConfig.direction === 'asc' ? 'up' : 'down'}`}></i>
+                                    )}
+                                </th>
+                                <th>Address</th>
+                                <th>Contact No.</th>
+                                <th onClick={() => sortData('date')} className="sortable-header">
+                                    Date {sortConfig.key === 'date' && (
+                                        <i className={`bi bi-arrow-${sortConfig.direction === 'asc' ? 'up' : 'down'}`}></i>
+                                    )}
+                                </th>
+                                <th>Description</th>
+                                <th>Service</th>
+                                <th>Incident Image</th>
+                                <th>Service Time</th>
+                                <th>Accomplish Date</th>
+                                <th>Accomplish Proof</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {sortedReports.map((report, index) => (
+                                <tr key={index} className="align-middle">
+                                    <td>{report.client_name}</td>
+                                    <td>{report.address}</td>
+                                    <td>{report.contact_no}</td>
+                                    <td>{new Date(report.date).toLocaleDateString()}</td>
+                                    <td>{report.service_description}</td>
+                                    <td>{report.nature_of_service}</td>
+                                    <td>
+                                        {report.proof && (
+                                            <img 
+                                                src={`data:image/jpeg;base64,${report.proof}`}
+                                                alt="Incident"
+                                                className="img-thumbnail"
+                                                style={{ maxWidth: '50px', cursor: 'pointer' }}
+                                                onClick={() => {
+                                                    const newWindow = window.open();
+                                                    newWindow.document.write(`
+                                                        <img src="data:image/jpeg;base64,${report.proof}" 
+                                                             style="max-width: 100%; height: auto;">
+                                                    `);
+                                                }}
+                                            />
+                                        )}
+                                    </td>
+                                    <td>
+                                        <small>
+                                            <div><strong>Departure:</strong> {report.departure_time}</div>
+                                            <div><strong>Arrival:</strong> {report.arrival_time}</div>
+                                        </small>
+                                    </td>
+                                    <td>{new Date(report.accomplish_date).toLocaleDateString()}</td>
+                                    <td>
+                                        {report.accomplish_proof && (
+                                            <img 
+                                                src={report.accomplish_proof}
+                                                alt="Accomplish Proof"
+                                                className="img-thumbnail"
+                                                style={{ maxWidth: '50px', cursor: 'pointer' }}
+                                                onClick={() => {
+                                                    const newWindow = window.open();
+                                                    newWindow.document.write(`
+                                                        <!DOCTYPE html>
+                                                        <html>
+                                                            <head>
+                                                                <title>Accomplish Proof</title>
+                                                                <style>
+                                                                    body { 
+                                                                        margin: 0; 
+                                                                        display: flex; 
+                                                                        justify-content: center; 
+                                                                        align-items: center; 
+                                                                        min-height: 100vh; 
+                                                                        background: #000;
+                                                                    }
+                                                                    img { 
+                                                                        max-width: 95vw; 
+                                                                        max-height: 95vh; 
+                                                                        object-fit: contain;
+                                                                    }
+                                                                </style>
+                                                            </head>
+                                                            <body>
+                                                                <img src="${report.accomplish_proof}" alt="Accomplish Proof">
+                                                            </body>
+                                                        </html>
+                                                    `);
+                                                }}
+                                            />
+                                        )}
+                                    </td>
+                                    <td>
+                                        <button 
+                                            className="btn btn-sm btn-primary"
+                                            onClick={() => handlePrintReport(report)}
+                                            title="Print Report"
+                                        >
+                                            <i className="bi bi-printer"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div className="d-none">
+                    <div id="printable-content" ref={printRef}>
+                        {selectedReport && (
+                            <div className="print-layout">
+                                {/* Print content will be styled separately */}
+                            </div>
                         )}
                     </div>
                 </div>
-            </div>
 
-            <div className="table-responsive">
-                <table className="table table-hover">
-                    <thead className="table-light">
-                        <tr>
-                            <th onClick={() => sortData('client_name')} className="sortable-header">
-                                Client Name {sortConfig.key === 'client_name' && (
-                                    <i className={`bi bi-arrow-${sortConfig.direction === 'asc' ? 'up' : 'down'}`}></i>
-                                )}
-                            </th>
-                            <th>Address</th>
-                            <th>Contact No.</th>
-                            <th onClick={() => sortData('date')} className="sortable-header">
-                                Date {sortConfig.key === 'date' && (
-                                    <i className={`bi bi-arrow-${sortConfig.direction === 'asc' ? 'up' : 'down'}`}></i>
-                                )}
-                            </th>
-                            <th>Description</th>
-                            <th>Service</th>
-                            <th>Incident Image</th>
-                            <th>Service Time</th>
-                            <th>Accomplish Date</th>
-                            <th>Accomplish Proof</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {sortedReports.map((report, index) => (
-                            <tr key={index} className="align-middle">
-                                <td>{report.client_name}</td>
-                                <td>{report.address}</td>
-                                <td>{report.contact_no}</td>
-                                <td>{new Date(report.date).toLocaleDateString()}</td>
-                                <td>{report.service_description}</td>
-                                <td>{report.nature_of_service}</td>
-                                <td>
-                                    {report.proof && (
-                                        <img 
-                                            src={`data:image/jpeg;base64,${report.proof}`}
-                                            alt="Incident"
-                                            className="img-thumbnail"
-                                            style={{ maxWidth: '50px', cursor: 'pointer' }}
-                                            onClick={() => {
-                                                const newWindow = window.open();
-                                                newWindow.document.write(`
-                                                    <img src="data:image/jpeg;base64,${report.proof}" 
-                                                         style="max-width: 100%; height: auto;">
-                                                `);
-                                            }}
-                                        />
-                                    )}
-                                </td>
-                                <td>
-                                    <small>
-                                        <div><strong>Departure:</strong> {report.departure_time}</div>
-                                        <div><strong>Arrival:</strong> {report.arrival_time}</div>
-                                    </small>
-                                </td>
-                                <td>{new Date(report.accomplish_date).toLocaleDateString()}</td>
-                                <td>
-                                    {report.accomplish_proof && (
-                                        <img 
-                                            src={report.accomplish_proof}
-                                            alt="Accomplish Proof"
-                                            className="img-thumbnail"
-                                            style={{ maxWidth: '50px', cursor: 'pointer' }}
-                                            onClick={() => {
-                                                const newWindow = window.open();
-                                                newWindow.document.write(`
-                                                    <!DOCTYPE html>
-                                                    <html>
-                                                        <head>
-                                                            <title>Accomplish Proof</title>
-                                                            <style>
-                                                                body { 
-                                                                    margin: 0; 
-                                                                    display: flex; 
-                                                                    justify-content: center; 
-                                                                    align-items: center; 
-                                                                    min-height: 100vh; 
-                                                                    background: #000;
-                                                                }
-                                                                img { 
-                                                                    max-width: 95vw; 
-                                                                    max-height: 95vh; 
-                                                                    object-fit: contain;
-                                                                }
-                                                            </style>
-                                                        </head>
-                                                        <body>
-                                                            <img src="${report.accomplish_proof}" alt="Accomplish Proof">
-                                                        </body>
-                                                    </html>
-                                                `);
-                                            }}
-                                        />
-                                    )}
-                                </td>
-                                <td>
-                                    <button 
-                                        className="btn btn-sm btn-primary"
-                                        onClick={() => handlePrintReport(report)}
-                                        title="Print Report"
-                                    >
-                                        <i className="bi bi-printer"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                {sortedReports.length === 0 && (
+                    <div className="no-reports-message">
+                        <i className="bi bi-inbox-fill"></i>
+                        <p>No matching reports found</p>
+                    </div>
+                )}
             </div>
-
-            <div className="d-none">
-                <div id="printable-content" ref={printRef}>
-                    {selectedReport && (
-                        <div className="print-layout">
-                            {/* Print content will be styled separately */}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {sortedReports.length === 0 && (
-                <div className="no-reports-message">
-                    <i className="bi bi-inbox-fill"></i>
-                    <p>No matching reports found</p>
-                </div>
-            )}
         </div>
     );
 };
