@@ -1,196 +1,190 @@
-.navbar-brand {
-    margin: 0 auto;
-    font-size: 1.1rem; /* Smaller brand text */
-}
-
-/* Update the bottom navbar styles to ensure consistent heights */
-.navbar.fixed-bottom {
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
-    min-height: 48px; /* Reduced height */
-    padding: 0; /* Remove default padding */
-    height: 60px;
-    box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
-}
-
-.navbar.fixed-bottom .nav-link {
-    color: #666;
-    font-size: 0.7rem; /* Smaller text */
-    padding: 8px 0;
-    transition: color 0.3s ease;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.navbar.fixed-bottom .nav-link i {
-    font-size: 1.2rem; /* Smaller icons */
-    margin-bottom: 2px;
-}
-
-.navbar.fixed-bottom .nav-link small {
-    font-size: 0.65rem;
-    line-height: 1;
-    margin-top: 1px;
-}
-
-/* Responsive adjustments */
-@media (max-width: 320px) {
-    .navbar-brand {
-        font-size: 0.9rem;
-    }
-
-    .navbar.fixed-bottom .nav-link {
-        font-size: 0.65rem;
-    }
-
-    .navbar.fixed-bottom .nav-link i {
-        font-size: 1.1rem;
-    }
-
-    .navbar.fixed-bottom .nav-link small {
-        font-size: 0.6rem;
-    }
-}
-
-/* Modern Navbar Styles */
-.navbar-modern {
-    padding: 0.5rem;
-    height: 56px; /* Fixed height for mobile */
+/* Plumber Navbar Styles */
+.plumber-navbar {
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     transition: all 0.3s ease;
 }
 
-.navbar-modern .navbar-brand {
-    font-size: 1rem;
-    font-weight: 500;
-    color: white !important;
-    margin: 0; /* Remove auto margin */
+.plumber-navbar.scrolled {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-.navbar-modern .navbar-brand i {
-    font-size: 1.1rem;
+.plumber-navbar .navbar-brand {
+    font-weight: 600;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
-/* Add these new styles */
-.navbar-modern .profile-link {
-    color: white;
+.plumber-navbar .profile-link {
+    color: #fff;
+    font-size: 1.25rem;
+    transition: color 0.3s ease;
+}
+
+.plumber-navbar .profile-link:hover {
+    color: #e9ecef;
+}
+
+/* Footer Navigation Styles */
+.plumber-footer-nav {
+    border-top: 1px solid #dee2e6;
+    padding: 0.5rem 0;
+}
+
+.plumber-footer-nav .nav-link {
+    color: #6c757d;
+    transition: color 0.3s ease;
     padding: 0.5rem;
-    border-radius: 50%;
-    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.plumber-footer-nav .nav-link:hover {
+    color: #0d6efd;
+}
+
+.plumber-footer-nav .nav-link i {
+    font-size: 1.25rem;
+}
+
+.plumber-footer-nav .nav-link small {
+    font-size: 0.75rem;
+}
+
+.plumber-logout-btn {
+    background: none;
+    border: none;
+    color: #6c757d;
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+}
+
+.plumber-logout-btn:hover {
+    color: #dc3545;
+    background: none;
+}
+
+/* Modal Styles - Match Admin Modal */
+.plumber-logout-modal .modal-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1055;
     display: flex;
     align-items: center;
     justify-content: center;
+    background-color: rgba(0, 0, 0, 0.75);
 }
 
-.navbar-modern .profile-link i {
-    font-size: 1.3rem;
+.plumber-logout-modal .modal-container {
+    position: relative;
+    width: 90%;
+    max-width: 400px;
+    z-index: 1050;
 }
 
-.navbar-modern .profile-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    transform: translateY(-1px);
+.plumber-logout-modal .modal-content {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
 }
 
-.navbar-modern .profile-link:active {
-    transform: translateY(0);
+/* Mobile Styles - Match Admin Modal Mobile */
+@media screen and (max-width: 480px) {
+    .plumber-logout-modal .modal-container {
+        width: 95%;
+        max-width: 320px;
+        margin: 0.5rem;
+    }
+
+    .plumber-logout-modal .modal-content {
+        padding: 1rem;
+    }
+    
+    .plumber-logout-modal .plm-modal-header {
+        padding: 1rem 1rem 0.5rem;
+    }
+    
+    .plumber-logout-modal .plm-modal-body {
+        padding: 1rem;
+    }
+    
+    .plumber-logout-modal .plm-modal-footer {
+        padding: 1rem;
+    }
 }
 
-/* Status Indicator */
-.navbar-status {
+/* Remove conflicting styles */
+.modal-backdrop {
+    display: none;
+}
+
+.plumber-logout-modal .plm-modal-header {
+    border-bottom: none;
+    padding: 1.5rem 1.5rem 0.5rem;
+}
+
+.plumber-logout-modal .plm-modal-body {
+    padding: 1.5rem;
+}
+
+.plumber-logout-modal .plm-modal-footer {
+    padding: 1.5rem;
+}
+
+/* Plumber Modal Styles - Single Source of Truth */
+.plumber-modal-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1055;
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin-right: 0.5rem;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.75);
 }
 
-.status-dot {
-    width: 6px;
-    height: 6px;
-    background: #2ecc71;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px rgba(46, 204, 113, 0.2);
-    animation: pulse 2s infinite;
+.plumber-modal-container {
+    position: relative;
+    width: 95%;
+    max-width: 320px;
+    margin: 0.5rem;
+    z-index: 1050;
 }
 
-.status-text {
-    color: rgba(255, 255, 255, 0.8);
-    font-size: 0.7rem;
+.plumber-modal-content {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
 }
 
-/* Scroll Effect */
-.navbar-modern.scrolled {
-    padding: 0.5rem 1rem;
-    background: rgba(13, 110, 253, 0.95) !important;
-    backdrop-filter: blur(10px);
-}
-
-/* Pulse Animation */
-@keyframes pulse {
-    0% {
-        box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.4);
+/* Mobile Styles */
+@media screen and (max-width: 480px) {
+    .plumber-modal-container {
+        width: 95%;
+        max-width: 320px;
+        margin: 0.5rem;
     }
-    70% {
-        box-shadow: 0 0 0 6px rgba(46, 204, 113, 0);
-    }
-    100% {
-        box-shadow: 0 0 0 0 rgba(46, 204, 113, 0);
+
+    .plumber-modal-content {
+        padding: 1rem;
     }
 }
 
-/* Mobile Optimizations */
-@media (max-width: 768px) {
-    .navbar-modern {
-        padding: 0.6rem 1rem;
-    }
-    
-    .navbar-modern .navbar-brand {
-        font-size: 1rem;
-    }
-    
-    .status-text {
-        font-size: 0.7rem;
-    }
-
-    .navbar-modern .profile-link i {
-        font-size: 1.25rem;
-    }
-    
-    .navbar-brand span {
-        font-size: 1rem;
-    }
-}
-
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-    .navbar-modern.scrolled {
-        background: rgba(13, 110, 253, 0.98) !important;
-    }
-}
-
-/* Additional mobile optimization */
-@media (max-width: 320px) {
-    .navbar.fixed-bottom {
-        min-height: 50px;
-    }
-    
-    .logout-btn i,
-    .navbar.fixed-bottom .nav-link i {
-        font-size: 0.9rem;
-    }
-    
-    .logout-btn small,
-    .navbar.fixed-bottom .nav-link small {
-        font-size: 0.6rem;
-    }
-}
-
-/* Touch Targets */
-.nav-link,
-.navbar-brand,
-.profile-link {
-    min-height: 44px;
-    display: flex;
-    align-items: center;
+/* Remove old conflicting styles */
+.modal-backdrop {
+    display: none;
 }

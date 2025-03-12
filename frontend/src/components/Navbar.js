@@ -1,95 +1,22 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import * as bootstrap from 'bootstrap';
 import pdaLogo from '../assets/pda_logo.png';
-import './Navbar.css';
-// We'll create this file for custom styles
+import './styles/Navbar.css';
 
 const Navbar = ({ onLogout }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(true);
-    const [isLoggingOut, setIsLoggingOut] = useState(false);
-    const modalRef = useRef(null);
-    const toastRef = useRef(null);
-    const [modal, setModal] = useState(null);
-    const [toast, setToast] = useState(null);
-
-    // Initialize Bootstrap Modal and Toast
-    useEffect(() => {
-        if (modalRef.current && toastRef.current) {
-            const modalInstance = new bootstrap.Modal(modalRef.current, {
-                backdrop: 'static', // Add this
-                keyboard: false     // Add this
-            });
-            const toastInstance = new bootstrap.Toast(toastRef.current, {
-                delay: 3000
-            });
-            setModal(modalInstance);
-            setToast(toastInstance);
-
-            // Cleanup function
-            return () => {
-                if (modalInstance) {
-                    modalInstance.dispose();
-                }
-                if (toastInstance) {
-                    toastInstance.dispose();
-                }
-            };
-        }
-    }, []);
-
+    const [showModal, setShowModal] = useState(false);
 
     const handleLogout = async () => {
         try {
-            setIsLoggingOut(true);
-            
-            // Show toast notification
-            if (toast) {
-                toast.show();
-            }
-            
-            // Hide modal first
-            if (modal) {
-                modal.hide();
-            }
-            
-            // Call the onLogout prop
-            if (onLogout) {
-                await onLogout();
-            }
-            
-            // Cleanup
-            const backdrop = document.querySelector('.modal-backdrop');
-            if (backdrop) {
-                backdrop.remove();
-            }
-            document.body.classList.remove('modal-open');
-            document.body.style.overflow = 'auto';
-            
-            // Add delay to show toast before navigation
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            // Navigate to login
+            await onLogout();
+            setShowModal(false);
             navigate('/login', { replace: true });
-            
         } catch (error) {
             console.error('Logout failed:', error);
-        } finally {
-            setIsLoggingOut(false);
-        }
-    };
-
-    const openLogoutModals= () => {
-        if (modal) {
-            modal.show();
-        } else {
-            // Fallback if modal isn't initialized
-            if (window.confirm('Are you sure you want to logout?')) {
-                handleLogout();
-            }
         }
     };
 
@@ -97,64 +24,44 @@ const Navbar = ({ onLogout }) => {
 
     return (
         <>
-            {/* Toast Notification */}
-            <div className="toast-container position-fixed top-0 end-0 p-3">
-                <div 
-                    className="toast align-items-center text-white bg-success border-0" 
-                    role="alert" 
-                    aria-live="assertive" 
-                    aria-atomic="true"
-                    ref={toastRef}
-                >
-                    <div className="d-flex">
-                        <div className="toast-body">
-                            <i className="bi bi-check-circle me-2"></i>
-                            Logging out successfully...
-                        </div>
-                        <button type="button" className="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-                    </div>
-                </div>
-            </div>
-
-            {/* Logout Modal */}
-            <div className="modal fade" ref={modalRef} tabIndex="-1" aria-labelledby="logoutModalLabel" aria-hidden="true">
-                <div className="modal-dialog alm-modal-dialog">
-                    <div className="modal-content alm-modal-content">
-                        <div className="modal-header alm-modal-header">
-                            <button 
-                                type="button" 
-                                className="btn-close" 
-                                data-bs-dismiss="modal" 
-                                aria-label="Close"
-                            ></button>
-                        </div>
-                        <div className="modal-body alm-modal-body text-center pb-4">
-                            <i className="bi bi-box-arrow-right text-danger mb-3" style={{ fontSize: '3rem' }}></i>
-                            <h4 className="modal-title mb-3" id="logoutModalLabel">Logout Confirmation</h4>
-                            <p className="text-muted">Are you sure you want to logout from the system?</p>
-                        </div>
-                        <div className="modal-footer alm-modal-footer border-top-0 justify-content-center gap-2">
-                            <button 
-                                type="button" 
-                                className="btn btn-light px-4"
-                                data-bs-dismiss="modal"
-                            >
-                                <i className="bi bi-x-lg me-2"></i>
-                                No, Cancel
-                            </button>
-                            <button 
-                                type="button" 
-                                className="btn btn-danger px-4"
-                                onClick={handleLogout}
-                                disabled={isLoggingOut}
-                            >
-                                <i className="bi bi-check-lg me-2"></i>
-                                Yes, Logout
-                            </button>
+            {/* Admin Logout Modal */}
+            {showModal && (
+                <div className="admin-modal-wrapper">
+                    <div className="modal-backdrop" onClick={() => setShowModal(false)} />
+                    <div className="admin-modal-container">
+                        <div className="admin-modal-content">
+                            <div className="modal-header">
+                                <button 
+                                    type="button" 
+                                    className="btn-close"
+                                    onClick={() => setShowModal(false)}
+                                />
+                            </div>
+                            <div className="modal-body text-center">
+                                <i className="bi bi-box-arrow-right text-danger mb-3" style={{ fontSize: '3rem' }} />
+                                <h4>Logout Confirmation</h4>
+                                <p className="text-muted">Are you sure you want to logout?</p>
+                            </div>
+                            <div className="modal-footer">
+                                <button 
+                                    className="btn btn-light"
+                                    onClick={() => setShowModal(false)}
+                                >
+                                    <i className="bi bi-x-lg me-2" />
+                                    Cancel
+                                </button>
+                                <button 
+                                    className="btn btn-danger"
+                                    onClick={handleLogout}
+                                >
+                                    <i className="bi bi-check-lg me-2" />
+                                    Logout
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            )}
 
             <nav className="navbar navbar-expand-lg navbar-light custom-navbar shadow-sm">
                 <div className="container-fluid">
@@ -202,9 +109,9 @@ const Navbar = ({ onLogout }) => {
                             <li className="nav-item">
                                 <button 
                                     className="btn btn-outline-danger ms-2 logout-btn" 
-                                    onClick={openLogoutModals}
+                                    onClick={() => setShowModal(true)}
                                 >
-                                    <i className="bi bi-box-arrow-right me-1"></i>
+                                    <i className="bi bi-box-arrow-right me-1" />
                                     Logout
                                 </button>
                             </li>

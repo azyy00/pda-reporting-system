@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import '../components/Login.css'; // Import the custom CSS file
+import './styles/Login.css'; // Updated import path
 import loginLogo from '../assets/login_logo.png'; // Adjust the import path
 
 const Login = ({ onLogin }) => {

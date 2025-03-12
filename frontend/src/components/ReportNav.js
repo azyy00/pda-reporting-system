@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import './ReportNav.css';
+import './styles/ReportNav.css';
 
 const ReportNav = () => {
     const navItems = [

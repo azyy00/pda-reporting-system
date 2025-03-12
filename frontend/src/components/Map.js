@@ -9,7 +9,7 @@ import Market from '../assets/supermarket.png';
 import School from '../assets/school.png'; 
 import Shop from '../assets/shop.png'; 
 import 'bootstrap/dist/css/bootstrap.min.css';
-import './Map.css';
+import './styles/Map.css'; // Updated import path
 
 // Update the routingStyle with Bootstrap-like styling
 const routingStyle = `
@@ -298,6 +298,25 @@ const getPlumberInfo = (report) => {
 };
 
 const Map = () => {
+  // Add Icons function definition before state declarations
+  const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
+    if (!mapRef.current) return null;
+    
+    const marker = L.marker([lat, lng], {
+      icon: L.divIcon({
+        className: 'icon-with-label',
+        html: `<div style="display: flex; align-items: center;">
+                <img src="${iconUrl}" style="width: ${iconSize[0]}px; height: ${iconSize[1]}px; margin-right: 5px;" />
+                <span style="color: ${textColor};">${text}</span>
+            </div>`,
+        iconSize: [iconSize[0] + 50, iconSize[1]],
+        iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]]
+      })
+    }).addTo(mapRef.current);
+
+    return marker;
+  };
+
   // Add this state for path information
   const [pathInfo, setPathInfo] = useState({ distance: 0, nodes: [] });
   
@@ -311,6 +330,63 @@ const Map = () => {
   const markerRef = useRef(null); // Add this to store the marker reference
   const pathLayerRef = useRef(null);
   const markersLayerRef = useRef(null);
+  const [showEstablishmentModal, setShowEstablishmentModal] = useState(false);
+  const [newEstablishment, setNewEstablishment] = useState({
+    name: '',
+    type: 'food', // Default type
+    lat: '',
+    lng: '',
+  });
+  const [tempMarker, setTempMarker] = useState(null);
+
+  const handleMapClick = (e) => {
+    if (showEstablishmentModal) {
+      if (tempMarker) {
+        mapRef.current.removeLayer(tempMarker);
+      }
+      const marker = L.marker(e.latlng).addTo(mapRef.current);
+      setTempMarker(marker);
+      setNewEstablishment(prev => ({
+        ...prev,
+        lat: e.latlng.lat.toFixed(6),
+        lng: e.latlng.lng.toFixed(6)
+      }));
+    }
+  };
+
+  const handleAddEstablishment = () => {
+    if (newEstablishment.name && newEstablishment.lat && newEstablishment.lng) {
+      const iconMap = {
+        food: Foods,
+        market: Market,
+        school: School,
+        shop: Shop
+      };
+      
+      Icons(
+        iconMap[newEstablishment.type],
+        [20, 20],
+        [15, 30],
+        parseFloat(newEstablishment.lat),
+        parseFloat(newEstablishment.lng),
+        newEstablishment.name,
+        '#000'
+      );
+
+      if (tempMarker) {
+        mapRef.current.removeLayer(tempMarker);
+        setTempMarker(null);
+      }
+
+      setShowEstablishmentModal(false);
+      setNewEstablishment({
+        name: '',
+        type: 'food',
+        lat: '',
+        lng: ''
+      });
+    }
+  };
 
   // Add the styles in a separate useEffect
   useEffect(() => {
@@ -323,147 +399,129 @@ const Map = () => {
   }, []);
 
   useEffect(() => {
-    if (!location) {
-      setError('No location provided');
-      setIsLoading(false);
-      return;
-    }
-
     const initializeMap = async () => {
-      try {
-        const [lat, lng] = location.split(', ').map(Number);
-        if (isNaN(lat) || isNaN(lng)) {
-          throw new Error('Invalid location coordinates');
-        }
+        try {
+            // Set default center coordinates for MDRRMO Office
+            const defaultLat = 13.699314763902745;
+            const defaultLng = 123.48868054239962;
 
-        if (!containerRef.current) {
-          throw new Error('Map container not found');
-        }
+            if (!containerRef.current) {
+                throw new Error('Map container not found');
+            }
 
-        if (mapRef.current) {
-          mapRef.current.remove();
-        }
+            if (mapRef.current) {
+                mapRef.current.remove();
+            }
 
-        mapRef.current = L.map(containerRef.current, {
-          center: [lat, lng],
-          zoom: 17,
-          maxZoom: 19,
-          minZoom: 17,
-          maxBounds: [
-            [13.68, 123.47],
-            [13.72, 123.50]
-          ],
-          maxBoundsViscosity: 1.0,
-          zoomControl: false
-        });
+            // Initialize map with default or provided location
+            const [lat, lng] = location ? 
+                location.split(', ').map(Number) : 
+                [defaultLat, defaultLng];
 
-        L.tileLayer('https://tile.openstreetmap.bzh/ca/{z}/{x}/{y}.png', {
-          maxZoom: 20,
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(mapRef.current);
+            mapRef.current = L.map(containerRef.current, {
+                center: [lat, lng],
+                zoom: 17,
+                maxZoom: 19,
+                minZoom: 17,
+                maxBounds: [
+                    [13.68, 123.47],
+                    [13.72, 123.50]
+                ],
+                maxBoundsViscosity: 1.0,
+                zoomControl: false
+            });
 
-        const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
-          const marker = L.marker([lat, lng], {
-            icon: L.divIcon({
-              className: 'icon-with-label',
-              html: `<div style="display: flex; align-items: center;">
-                       <img src="${iconUrl}" style="width: ${iconSize[0]}px; height: ${iconSize[1]}px; margin-right: 5px;" />
-                       <span style="color: ${textColor};">${text}</span>
-                     </div>`,
-              iconSize: [iconSize[0] + 50, iconSize[1]], // Adjust size as needed
-              iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]] // Adjust anchor as needed
-            })
-          }).addTo(mapRef.current);
+            L.tileLayer('https://tile.openstreetmap.bzh/ca/{z}/{x}/{y}.png', {
+                maxZoom: 20,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(mapRef.current);
 
-          return marker;
-        };
-
-        Icons(Foods, [20, 20], [15, 30], 13.700180417677439, 123.48794953736363, 'Isang Cusina', '#CD5C08');
-        Icons(Foods, [20, 20], [15, 30], 13.698309, 123.489842, 'Jollibee', '#CD5C08');
-        Icons(Foods, [20, 20], [-20, 20], 13.6998,123.4901, 'Paborito', '#CD5C08');
-        Icons(Foods, [20, 20], [1, 10], 13.6967,123.4865, 'Macdo', '#CD5C08');
-        Icons(Foods, [20, 20], [2, 10], 13.6981, 123.4908, 'Graceland', '#CD5C08');
-        Icons(Shop, [30, 30], [-7, 10], 13.6968,123.4903, '101', '#006BFF');
-        Icons(Shop, [30, 30], [20, 10], 13.6981,123.4889, 'LCC', '#006BFF');
-        Icons(Market, [30, 30], [-6, 5], 13.69814519585813, 123.48964060036022);
-        Icons(School, [30, 30], [-6, 5], 13.69918264245446, 123.48871985313026);
-        Icons(School, [30, 30], [ ], 13.6960,123.4871, 'Central School', 'black');
-        Icons(School, [30, 30], [-2, 5], 13.6974,123.4823, 'Partido State University');
-      
-        // Function to add text at specific coordinates
-        const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
-          L.marker([lat, lng], {
-            icon: L.divIcon({
-              className: 'text-marker', // Optional CSS class
-              html: `
-                <div style="
-                  font-size: ${fontSize};
-                  font-weight: bold;
-                  color: ${color};
-                  background-color: ${backgroundColor};
-                  padding: ${padding};
-                  border-radius: ${borderRadius};
-                  transform: rotate(${rotation}deg);
-                  white-space: nowrap;
-                ">
-                  ${text}
-                </div>
-              `,
-              iconSize: [100, 30], // Adjust size as needed
-            }),
-          }).addTo(mapRef.current);
-        };
-
-        // Example: Add text at specific coordinates
-        addTextMarker( 13.6989,123.4856, 'Belen', -5, '13px', '#9F8383'); 
-        addTextMarker(13.6994,123.4876, 'Belen', -20, '13px', '#9F8383'); 
-        addTextMarker( 13.6990, 123.4819, 'Belen', 16, '13px', '#9F8383'); 
-        addTextMarker(13.6995,123.4882, 'Burgos', -98, '10px', '#9F8383'); 
-        addTextMarker(13.6985,123.4882, 'Burgos', -90, '10px', '#9F8383'); 
-        addTextMarker( 13.6974, 123.4848, 'Panday', -8, '13px', '#9F8383'); 
-        addTextMarker( 13.6978,123.4875, 'Panday', -2, '13px', '#9F8383'); 
-        addTextMarker( 13.6978892611838, 123.49112321655518, 'Panday', -2, '12px', '#9F8383'); 
-        addTextMarker(13.6966, 123.4848, 'San Juan Bautista(Pob)', -10, '10px', '#9F8383');
-        addTextMarker(13.69689,123.4877, 'San Juan Bautista (Pob)', -1, '10px', '#9F8383');
-        addTextMarker(13.6969,123.4898, 'San Juan Evangelista (Pob)', -1, '10px', '#9F8383');
-        addTextMarker( 13.6949, 123.4837, 'Mabini', -100, '13px', '#9F8383');
-        addTextMarker( 13.6993,123.4896, 'La purisima', -6, '10px', '#9F8383');
-        addTextMarker( 13.6995,123.4910, 'La purisima', -6, '10px', '#9F8383');
-        addTextMarker( 13.6997,123.4928, 'La purisima', -6, '10px', '#9F8383');
-        addTextMarker(13.69875,123.4907, 'San Isidro', -1, '12px', '#9F8383'); 
-        addTextMarker(13.6988, 123.4935, 'San Isidro', -1, '12px', '#9F8383'); 
-      
-        // Fetch and display the specific report
-        const fetchAndDisplayReport = async () => {
-          try {
-            if (locationState.state?.reportId) {
-              console.log('Fetching report with ID:', locationState.state.reportId);
-              const response = await fetch(`http://localhost:5000/api/reports/${locationState.state.reportId}`);
-              
-              if (response.ok) {
-                const report = await response.json();
-                console.log('Report data received:', {
-                    id: report.id,
-                    hasLocation: !!report.location,
-                    hasProof: !!report.proof,
-                    proofType: report.proof_type,
-                });
-
-                // Create a marker for the report location
-                const reportMarker = L.marker([lat, lng], {
-                  icon: L.icon({
-                    iconUrl: 'https://cdn.rawgit.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-                    iconSize: [25, 41],
-                    iconAnchor: [12, 41],
-                    shadowSize: [41, 41]
-                  })
+            Icons(Foods, [20, 20], [15, 30], 13.700180417677439, 123.48794953736363, 'Isang Cusina', '#CD5C08');
+            Icons(Foods, [20, 20], [15, 30], 13.698309, 123.489842, 'Jollibee', '#CD5C08');
+            Icons(Foods, [20, 20], [-20, 20], 13.6998,123.4901, 'Paborito', '#CD5C08');
+            Icons(Foods, [20, 20], [1, 10], 13.6967,123.4865, 'Macdo', '#CD5C08');
+            Icons(Foods, [20, 20], [2, 10], 13.6981, 123.4908, 'Graceland', '#CD5C08');
+            Icons(Shop, [30, 30], [-7, 10], 13.6968,123.4903, '101', '#006BFF');
+            Icons(Shop, [30, 30], [20, 10], 13.6981,123.4889, 'LCC', '#006BFF');
+            Icons(Market, [30, 30], [-6, 5], 13.69814519585813, 123.48964060036022);
+            Icons(School, [30, 30], [-6, 5], 13.69918264245446, 123.48871985313026);
+            Icons(School, [30, 30], [ ], 13.6960,123.4871, 'Central School', 'black');
+            Icons(School, [30, 30], [-2, 5], 13.6974,123.4823, 'Partido State University');
+        
+            // Function to add text at specific coordinates
+            const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
+                L.marker([lat, lng], {
+                icon: L.divIcon({
+                    className: 'text-marker', // Optional CSS class
+                    html: `
+                    <div style="
+                    font-size: ${fontSize};
+                    font-weight: bold;
+                    color: ${color};
+                    background-color: ${backgroundColor};
+                    padding: ${padding};
+                    border-radius: ${borderRadius};
+                    transform: rotate(${rotation}deg);
+                    white-space: nowrap;
+                    ">
+                    ${text}
+                    </div>
+                `,
+                    iconSize: [100, 30], // Adjust size as needed
+                }),
                 }).addTo(mapRef.current);
+            };
 
-                // Store the marker reference
-                markerRef.current = reportMarker;
+            // Example: Add text at specific coordinates
+            addTextMarker( 13.6989,123.4856, 'Belen', -5, '13px', '#9F8383'); 
+            addTextMarker(13.6994,123.4876, 'Belen', -20, '13px', '#9F8383'); 
+            addTextMarker( 13.6990, 123.4819, 'Belen', 16, '13px', '#9F8383'); 
+            addTextMarker(13.6995,123.4882, 'Burgos', -98, '10px', '#9F8383'); 
+            addTextMarker(13.6985,123.4882, 'Burgos', -90, '10px', '#9F8383'); 
+            addTextMarker( 13.6974, 123.4848, 'Panday', -8, '13px', '#9F8383'); 
+            addTextMarker( 13.6978,123.4875, 'Panday', -2, '13px', '#9F8383'); 
+            addTextMarker( 13.6978892611838, 123.49112321655518, 'Panday', -2, '12px', '#9F8383'); 
+            addTextMarker(13.6966, 123.4848, 'San Juan Bautista(Pob)', -10, '10px', '#9F8383');
+            addTextMarker(13.69689,123.4877, 'San Juan Bautista (Pob)', -1, '10px', '#9F8383');
+            addTextMarker(13.6969,123.4898, 'San Juan Evangelista (Pob)', -1, '10px', '#9F8383');
+            addTextMarker( 13.6949, 123.4837, 'Mabini', -100, '13px', '#9F8383');
+            addTextMarker( 13.6993,123.4896, 'La purisima', -6, '10px', '#9F8383');
+            addTextMarker( 13.6995,123.4910, 'La purisima', -6, '10px', '#9F8383');
+            addTextMarker( 13.6997,123.4928, 'La purisima', -6, '10px', '#9F8383');
+            addTextMarker(13.69875,123.4907, 'San Isidro', -1, '12px', '#9F8383'); 
+            addTextMarker(13.6988, 123.4935, 'San Isidro', -1, '12px', '#9F8383'); 
+        
+            // Fetch and display the specific report
+            const fetchAndDisplayReport = async () => {
+            try {
+                if (locationState.state?.reportId) {
+                console.log('Fetching report with ID:', locationState.state.reportId);
+                const response = await fetch(`http://localhost:5000/api/reports/${locationState.state.reportId}`);
+                
+                if (response.ok) {
+                    const report = await response.json();
+                    console.log('Report data received:', {
+                        id: report.id,
+                        hasLocation: !!report.location,
+                        hasProof: !!report.proof,
+                        proofType: report.proof_type,
+                    });
 
-                // Create popup content
-                const popupContent = `
+                    // Create a marker for the report location
+                    const reportMarker = L.marker([lat, lng], {
+                    icon: L.icon({
+                        iconUrl: 'https://cdn.rawgit.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                        iconSize: [25, 41],
+                        iconAnchor: [12, 41],
+                        shadowSize: [41, 41]
+                    })
+                    }).addTo(mapRef.current);
+
+                    // Store the marker reference
+                    markerRef.current = reportMarker;
+
+                    // Create popup content
+                    const popupContent = `
   <div class="report-popup-container">
     <div class="report-popup-header">
       <h5 class="mb-0">Report Details</h5>
@@ -525,146 +583,146 @@ const Map = () => {
   </div>
 `;
 
-                // First bind the popup
-                const popup = L.popup({
-                  maxWidth: 400,
-                  className: 'report-popup',
-                  closeButton: true,
-                  autoClose: false,
-                  closeOnClick: false
-                }).setContent(popupContent);
+                    // First bind the popup
+                    const popup = L.popup({
+                    maxWidth: 400,
+                    className: 'report-popup',
+                    closeButton: true,
+                    autoClose: false,
+                    closeOnClick: false
+                    }).setContent(popupContent);
 
-                reportMarker.bindPopup(popup);
-                
-                // Automatically open the popup after a short delay
-                setTimeout(() => {
-                  reportMarker.openPopup();
-                }, 500); // 500ms delay to ensure smooth transition
+                    reportMarker.bindPopup(popup);
+                    
+                    // Automatically open the popup after a short delay
+                    setTimeout(() => {
+                    reportMarker.openPopup();
+                    }, 500); // 500ms delay to ensure smooth transition
 
-                // Center map on marker with some padding
-                const bounds = L.latLngBounds([lat, lng]);
-                bounds.extend([lat + 0.001, lng + 0.001]); // Add some padding
-                bounds.extend([lat - 0.001, lng - 0.001]); // Add some padding
-                mapRef.current.fitBounds(bounds);
-              } else {
-                console.error('Failed to fetch report:', response.status);
-              }
-            } else {
-              console.log('No reportId provided in location state');
+                    // Center map on marker with some padding
+                    const bounds = L.latLngBounds([lat, lng]);
+                    bounds.extend([lat + 0.001, lng + 0.001]); // Add some padding
+                    bounds.extend([lat - 0.001, lng - 0.001]); // Add some padding
+                    mapRef.current.fitBounds(bounds);
+                } else {
+                    console.error('Failed to fetch report:', response.status);
+                }
+                } else {
+                console.log('No reportId provided in location state');
+                }
+            } catch (error) {
+                console.error('Error fetching report:', error);
             }
-          } catch (error) {
-            console.error('Error fetching report:', error);
-          }
-        };
+            };
 
-        await fetchAndDisplayReport();
+            await fetchAndDisplayReport();
 
-        // Add this function inside the Map component
-        const findNearestNode = (lat, lng) => {
-          let nearestNode = null;
-          let minDistance = Infinity;
-      
-          for (let nodeId in coordinates) {
-            const [nodeLat, nodeLng] = coordinates[nodeId];
-            const distance = Math.sqrt(
-              Math.pow(lat - nodeLat, 2) + Math.pow(lng - nodeLng, 2)
-            );
-            if (distance < minDistance) {
-              minDistance = distance;
-              nearestNode = nodeId;
+            // Add this function inside the Map component
+            const findNearestNode = (lat, lng) => {
+            let nearestNode = null;
+            let minDistance = Infinity;
+        
+            for (let nodeId in coordinates) {
+                const [nodeLat, nodeLng] = coordinates[nodeId];
+                const distance = Math.sqrt(
+                Math.pow(lat - nodeLat, 2) + Math.pow(lng - nodeLng, 2)
+                );
+                if (distance < minDistance) {
+                minDistance = distance;
+                nearestNode = nodeId;
+                }
             }
-          }
-          return nearestNode;
-        };
-      
-        // Add this function inside the Map component
-        const drawPath = (path) => {
-          // Clear existing path and markers
-          if (pathLayerRef.current) {
-            mapRef.current.removeLayer(pathLayerRef.current);
-          }
-          if (markersLayerRef.current) {
-            mapRef.current.removeLayer(markersLayerRef.current);
-          }
-          if (routingControlRef.current) {
-            mapRef.current.removeControl(routingControlRef.current);
-          }
+            return nearestNode;
+            };
         
-          // Create layers
-          pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
-          markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
-        
-          // Draw path segments
-          for (let i = 0; i < path.length - 1; i++) {
-            const [lat1, lng1] = coordinates[path[i]];
-            const [lat2, lng2] = coordinates[path[i + 1]];
-        
-            // Draw path segment with solid red line
-            L.polyline([[lat1, lng1], [lat2, lng2]], {
-              color: '#FF0000',
-              weight: 4,
-              opacity: 0.8,
-              smoothFactor: 1
-            }).addTo(pathLayerRef.current);
-        
-            // Add node markers
-            L.circle([lat1, lng1], {
-              color: '#FF0000',
-              fillColor: '#FF0000',
-              fillOpacity: 0.7,
-              radius: 5
+            // Add this function inside the Map component
+            const drawPath = (path) => {
+            // Clear existing path and markers
+            if (pathLayerRef.current) {
+                mapRef.current.removeLayer(pathLayerRef.current);
+            }
+            if (markersLayerRef.current) {
+                mapRef.current.removeLayer(markersLayerRef.current);
+            }
+            if (routingControlRef.current) {
+                mapRef.current.removeControl(routingControlRef.current);
+            }
+            
+            // Create layers
+            pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
+            markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
+            
+            // Draw path segments
+            for (let i = 0; i < path.length - 1; i++) {
+                const [lat1, lng1] = coordinates[path[i]];
+                const [lat2, lng2] = coordinates[path[i + 1]];
+            
+                // Draw path segment with solid red line
+                L.polyline([[lat1, lng1], [lat2, lng2]], {
+                color: '#FF0000',
+                weight: 4,
+                opacity: 0.8,
+                smoothFactor: 1
+                }).addTo(pathLayerRef.current);
+            
+                // Add node markers
+                L.circle([lat1, lng1], {
+                color: '#FF0000',
+                fillColor: '#FF0000',
+                fillOpacity: 0.7,
+                radius: 5
+                }).addTo(markersLayerRef.current);
+            }
+            
+            // Add final node marker
+            const [lastLat, lastLng] = coordinates[path[path.length - 1]];
+            L.circle([lastLat, lastLng], {
+                color: '#FF0000',
+                fillColor: '#FF0000',
+                fillOpacity: 0.7,
+                radius: 5
             }).addTo(markersLayerRef.current);
-          }
+            
+            // Add path distance information
+            let totalDistance = 0;
+            const pathPoints = [];
+            
+            for (let i = 0; i < path.length - 1; i++) {
+                const [lat1, lng1] = coordinates[path[i]];
+                const [lat2, lng2] = coordinates[path[i + 1]];
+                const distance = mapRef.current.distance([lat1, lng1], [lat2, lng2]);
+                totalDistance += distance;
+                pathPoints.push(path[i]);
+            }
+            pathPoints.push(path[path.length - 1]);
         
-          // Add final node marker
-          const [lastLat, lastLng] = coordinates[path[path.length - 1]];
-          L.circle([lastLat, lastLng], {
-            color: '#FF0000',
-            fillColor: '#FF0000',
-            fillOpacity: 0.7,
-            radius: 5
-          }).addTo(markersLayerRef.current);
-        
-          // Add path distance information
-          let totalDistance = 0;
-          const pathPoints = [];
-          
-          for (let i = 0; i < path.length - 1; i++) {
-            const [lat1, lng1] = coordinates[path[i]];
-            const [lat2, lng2] = coordinates[path[i + 1]];
-            const distance = mapRef.current.distance([lat1, lng1], [lat2, lng2]);
-            totalDistance += distance;
-            pathPoints.push(path[i]);
-          }
-          pathPoints.push(path[path.length - 1]);
-      
-          // Update path information state
-          setPathInfo({
-            distance: (totalDistance / 1000).toFixed(2),
-            nodes: pathPoints
-          });
-        };
-        
-        // Update the routing initialization in useEffect
-        if (location) {
-          const [targetLat, targetLng] = location.split(', ').map(Number);
-          const startNode = 'A1'; // Starting point (MDRRMO Office)
-          const endNode = findNearestNode(targetLat, targetLng);
-          
-          // Find path using Dijkstra's algorithm
-          const path = dijkstra(graph, startNode, endNode);
-          
-          // Draw only the shortest path
-          drawPath(path);
-        }
+            // Update path information state
+            setPathInfo({
+                distance: (totalDistance / 1000).toFixed(2),
+                nodes: pathPoints
+            });
+            };
+            
+            // Update the routing initialization in useEffect
+            if (location) {
+            const [targetLat, targetLng] = location.split(', ').map(Number);
+            const startNode = 'A1'; // Starting point (MDRRMO Office)
+            const endNode = findNearestNode(targetLat, targetLng);
+            
+            // Find path using Dijkstra's algorithm
+            const path = dijkstra(graph, startNode, endNode);
+            
+            // Draw only the shortest path
+            drawPath(path);
+            }
 
-        console.log('Routing control added:', routingControlRef.current); // Debugging information
-        setIsLoading(false);
-      } catch (error) {
-        console.error('Map initialization error:', error);
-        setError(error.message || 'Failed to load map');
-        setIsLoading(false);
-      }
+            console.log('Routing control added:', routingControlRef.current); // Debugging information
+            setIsLoading(false);
+        } catch (error) {
+            console.error('Map initialization error:', error);
+            setError(error.message || 'Failed to load map');
+            setIsLoading(false);
+        }
     };
 
     initializeMap();
@@ -697,7 +755,7 @@ const Map = () => {
         }
       }
     };
-  }, [location, locationState.state?.reportId]);
+  }, [location, locationState.state?.reportId, showEstablishmentModal]);
 
   return (
     <div className="container-fluid p-0">
@@ -755,6 +813,13 @@ const Map = () => {
                 >
                   <i className="bi bi-arrow-left me-2"></i>
                   Back to Reports
+                </button>
+                <button 
+                  className="btn btn-outline-success mb-2 w-100"
+                  onClick={() => setShowEstablishmentModal(true)}
+                >
+                  <i className="bi bi-plus-circle me-2"></i>
+                  Add Establishment
                 </button>
                 <button 
                   className="btn btn-outline-secondary w-100"
@@ -843,6 +908,124 @@ const Map = () => {
             </div>
           )}
         </div>
+
+        {/* Map Establishment Modal - Updated with custom styling */}
+        <div className={`map-modal ${showEstablishmentModal ? 'show' : ''}`} 
+             style={{ display: showEstablishmentModal ? 'block' : 'none' }}
+             tabIndex="-1">
+          <div className="map-modal-dialog">
+            <div className="map-modal-content">
+              <div className="map-modal-header">
+                <h5 className="map-modal-title">
+                  <i className="bi bi-building-add me-2"></i>
+                  Add New Establishment
+                </h5>
+                <button type="button" className="map-modal-close" 
+                  onClick={() => {
+                    setShowEstablishmentModal(false);
+                    if (tempMarker) {
+                      mapRef.current.removeLayer(tempMarker);
+                      setTempMarker(null);
+                    }
+                  }}
+                >
+                  <i className="bi bi-x-lg"></i>
+                </button>
+              </div>
+              <div className="map-modal-body">
+                <div className="establishment-form">
+                  <div className="form-floating mb-3">
+                    <input 
+                      type="text" 
+                      className="form-control"
+                      id="establishmentName"
+                      placeholder="Enter establishment name"
+                      value={newEstablishment.name}
+                      onChange={(e) => setNewEstablishment(prev => ({
+                        ...prev,
+                        name: e.target.value
+                      }))}
+                    />
+                    <label htmlFor="establishmentName">Establishment Name</label>
+                  </div>
+                  
+                  <div className="establishment-type-selector mb-3">
+                    <label className="form-label d-block">Type of Establishment</label>
+                    <div className="type-options">
+                      {[
+                        { value: 'food', icon: 'bi-cup-hot', label: 'Food' },
+                        { value: 'market', icon: 'bi-shop', label: 'Market' },
+                        { value: 'school', icon: 'bi-book', label: 'School' },
+                        { value: 'shop', icon: 'bi-bag', label: 'Shop' }
+                      ].map(type => (
+                        <div 
+                          key={type.value}
+                          className={`type-option ${newEstablishment.type === type.value ? 'selected' : ''}`}
+                          onClick={() => setNewEstablishment(prev => ({ ...prev, type: type.value }))}
+                        >
+                          <i className={`bi ${type.icon}`}></i>
+                          <span>{type.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="location-picker mb-3">
+                    <label className="form-label">
+                      <i className="bi bi-geo-alt me-1"></i>
+                      Location
+                    </label>
+                    <div className="location-info">
+                      {newEstablishment.lat && newEstablishment.lng ? (
+                        <>
+                          <div className="coordinates">
+                            <small className="text-muted">Latitude: {newEstablishment.lat}</small>
+                            <small className="text-muted">Longitude: {newEstablishment.lng}</small>
+                          </div>
+                          <span className="location-status success">
+                            <i className="bi bi-check-circle"></i> Location set
+                          </span>
+                        </>
+                      ) : (
+                        <div className="location-prompt">
+                          <i className="bi bi-mouse"></i>
+                          <span>Click on the map to set location</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="map-modal-footer">
+                <button 
+                  type="button" 
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setShowEstablishmentModal(false);
+                    if (tempMarker) {
+                      mapRef.current.removeLayer(tempMarker);
+                      setTempMarker(null);
+                    }
+                  }}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="button" 
+                  className="btn btn-primary"
+                  onClick={handleAddEstablishment}
+                  disabled={!newEstablishment.name || !newEstablishment.lat || !newEstablishment.lng}
+                >
+                  <i className="bi bi-plus-circle me-1"></i>
+                  Add Establishment
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {showEstablishmentModal && (
+          <div className="map-modal-backdrop"></div>
+        )}
       </div>
     </div>
   );

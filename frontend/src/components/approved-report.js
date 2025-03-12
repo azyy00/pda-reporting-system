@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import './approved-report.css';
+import './styles/approved-report.css'; // Updated import path
 import ReportNav from './ReportNav.js';
 
 const ApprovedReports = () => {

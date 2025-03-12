@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReportIcon from '../assets/profile-picture.png';
-import './R.css';
-import './modal.css';  // Add this line
+import './styles/R.css';
+import './styles/modal.css';
 import { motion } from 'framer-motion';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';

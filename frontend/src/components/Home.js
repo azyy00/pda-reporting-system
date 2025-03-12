@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import './Home.css';
+import './styles/Home.css'; // Updated import path
 
 const Home = () => {
   const [stats, setStats] = useState({

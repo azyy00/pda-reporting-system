@@ -16,76 +16,6 @@
     top: 56px !important; /* Adjust this value based on your navbar height */
 }
 
-/* Admin Logout Modal - Prefix: alm- */
-.alm-modal-dialog {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    margin: 0 !important;
-    width: 40%!important;
-    max-width: 400px !important; /* Increased from 100px to 400px */
-}
-
-/* Add these new styles for the modal backdrop */
-.modal-backdrop {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    background-color: rgba(0, 0, 0, 0.75) !important;
-    z-index: 1040 !important;
-}
-
-.modal-backdrop.show {
-    opacity: 1 !important;
-}
-
-.alm-modal-content {
-    border-radius: 12px !important;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.2) !important;
-    z-index: 1045 !important;
-}
-
-.alm-modal-header {
-    border: none !important;
-    padding: 1.5rem 1.5rem 0.5rem !important;
-}
-
-.alm-modal-body {
-    padding: 1rem 1.5rem !important;
-    text-align: center !important;
-}
-
-.alm-modal-footer {
-    border: none !important;
-    padding: 1rem 1.5rem 1.5rem !important;
-    justify-content: center !important;
-    gap: 0.5rem !important;
-}
-
-/* Admin Logout Modal Buttons - Prefix: alm-btn- */
-.alm-btn-cancel {
-    background-color: #e9ecef !important;
-    color: #495057 !important;
-    border: none !important;
-    padding: 0.625rem 1.5rem !important;
-}
-
-.alm-btn-logout {
-    background-color: #dc3545 !important;
-    color: white !important;
-    border: none !important;
-    padding: 0.625rem 1.5rem !important;
-    
-}
-
-.alm-btn-cancel:hover,
-.alm-btn-logout:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
 /* Admin Navbar specific styles */
 .admin-navbar {
     padding: 0.5rem 1rem;
@@ -187,52 +117,6 @@
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* Modal backdrop */
-.modal-backdrop {
-    background-color: rgba(0, 0, 0, 0.75) !important;
-}
-
-/* Responsive adjustments for logout modal */
-@media (max-width: 768px) {
-    .logout-modal .modal-dialog {
-        width: 95% !important;
-        margin: 0.5rem !important;
-    }
-
-    .logout-modal .modal-body i {
-        font-size: 2rem !important;
-    }
-
-    .logout-modal .modal-body h4 {
-        font-size: 1rem !important;
-    }
-}
-
-@media (max-width: 320px) {
-    .logout-modal .modal-dialog {
-        width: 98% !important;
-        margin: 0.3rem !important;
-    }
-
-    .logout-modal .modal-footer .btn {
-        padding: 0.35rem 1rem !important;
-        font-size: 0.8rem !important;
-    }
-}
-
-/* Admin Logout button */
-.admin-logout-btn {
-    background-color: #dc3545;
-    color: white;
-    border: none;
-    padding: 0.375rem 0.75rem;
-}
-
-.admin-logout-btn:hover {
-    background-color: #bb2d3b;
-    color: white;
-}
-
 /* Remove outline and modify hover states */
 .nav-link:focus,
 .navbar-toggler:focus,
@@ -280,3 +164,62 @@
     outline: none !important;
     box-shadow: none !important;
 }
+
+/* Modal Styles - Single Source of Truth */
+.modal-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1055;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+.modal-container {
+    position: relative;
+    width: 90%;
+    max-width: 400px;
+    z-index: 1050;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* Admin Modal Styles - Single Source of Truth */
+.admin-modal-wrapper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1055;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.75);
+}
+
+.admin-modal-container {
+    position: relative;
+    width: 95%;
+    max-width: 320px;
+    margin: 0.5rem;
+    z-index: 1050;
+}
+
+.admin-modal-content {
+    background: white;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* Remove all duplicate modal styles */
