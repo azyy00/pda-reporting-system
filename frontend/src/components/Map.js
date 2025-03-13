@@ -2,8 +2,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import 'leaflet-routing-machine';
-import 'leaflet-routing-machine/dist/leaflet-routing-machine.css';
 import Foods from '../assets/Food.png'; // Import the image
 import Market from '../assets/supermarket.png'; 
 import School from '../assets/school.png'; 
@@ -11,108 +9,6 @@ import Shop from '../assets/shop.png';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/Map.css'; // Updated import path
 
-// Update the routingStyle with Bootstrap-like styling
-const routingStyle = `
-    .leaflet-routing-container {
-        background-color: white;
-        border-radius: 8px;
-        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-        max-height: 300px;
-        overflow-y: auto;
-        width: 300px;
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
-        padding: 0;
-    }
-
-    .leaflet-routing-container h2 {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: #fff;
-        background-color: #0d6efd;
-        padding: 0.75rem 1rem;
-        margin: 0;
-        border-radius: 8px 8px 0 0;
-    }
-
-    .leaflet-routing-container-hide {
-        background: #0d6efd;
-        border-radius: 4px;
-    }
-
-    .leaflet-routing-container.leaflet-routing-container-hide h2 {
-        font-size: 0.9rem;
-        border-radius: 4px;
-    }
-
-    .leaflet-routing-alt {
-        padding: 1rem;
-    }
-
-    .leaflet-routing-alt tr {
-        border-bottom: 1px solid #dee2e6;
-    }
-
-    .leaflet-routing-alt tr:hover {
-        background-color: #f8f9fa;
-    }
-
-    .leaflet-routing-alt tr:last-child {
-        border-bottom: none;
-    }
-
-    .leaflet-routing-alt td {
-        padding: 0.75rem 0.5rem;
-    }
-
-    .leaflet-routing-alt-minimized {
-        color: white;
-        padding: 0.5rem 1rem;
-    }
-
-    .leaflet-routing-icon {
-        filter: invert(46%) sepia(98%) saturate(2270%) hue-rotate(200deg) brightness(97%) contrast(98%);
-        background-size: 20px;
-        margin-right: 8px;
-    }
-
-    .leaflet-routing-container h3 {
-        font-size: 0.9rem;
-        color: #6c757d;
-        padding: 0.5rem 1rem;
-        margin: 0;
-        border-bottom: 1px solid #dee2e6;
-        background-color: #f8f9fa;
-    }
-
-    .leaflet-routing-summary {
-        padding: 0.75rem 1rem;
-        background-color: #e9ecef;
-        border-bottom: 1px solid #dee2e6;
-        font-size: 0.9rem;
-        color: #495057;
-    }
-
-    /* Custom scrollbar */
-    .leaflet-routing-container::-webkit-scrollbar {
-        width: 8px;
-    }
-
-    .leaflet-routing-container::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 0 8px 8px 0;
-    }
-
-    .leaflet-routing-container::-webkit-scrollbar-thumb {
-        background: #0d6efd;
-        border-radius: 4px;
-    }
-
-    .leaflet-routing-container::-webkit-scrollbar-thumb:hover {
-        background: #0b5ed7;
-    }
-`;
-
-// Add these constants after the routingStyle definition
 const graph = {
   "A1": { "A2": 1, "A3": 1 },
   "A2": { "B1": 1, "A1": 1, "A4": 1 },
@@ -326,7 +222,6 @@ const Map = () => {
   const location = locationState.state?.location;
   const mapRef = useRef(null);
   const containerRef = useRef(null);
-  const routingControlRef = useRef(null); // Add this ref for routing control
   const markerRef = useRef(null); // Add this to store the marker reference
   const pathLayerRef = useRef(null);
   const markersLayerRef = useRef(null);
@@ -338,65 +233,173 @@ const Map = () => {
     lng: '',
   });
   const [tempMarker, setTempMarker] = useState(null);
+  const establishmentMarkersRef = useRef([]);
+  const [establishments, setEstablishments] = useState([]);
 
-  const handleMapClick = (e) => {
-    if (showEstablishmentModal) {
-      if (tempMarker) {
-        mapRef.current.removeLayer(tempMarker);
-      }
-      const marker = L.marker(e.latlng).addTo(mapRef.current);
-      setTempMarker(marker);
-      setNewEstablishment(prev => ({
-        ...prev,
-        lat: e.latlng.lat.toFixed(6),
-        lng: e.latlng.lng.toFixed(6)
-      }));
-    }
-  };
-
-  const handleAddEstablishment = () => {
+  const handleAddEstablishment = async () => {
     if (newEstablishment.name && newEstablishment.lat && newEstablishment.lng) {
-      const iconMap = {
-        food: Foods,
-        market: Market,
-        school: School,
-        shop: Shop
-      };
-      
-      Icons(
-        iconMap[newEstablishment.type],
-        [20, 20],
-        [15, 30],
-        parseFloat(newEstablishment.lat),
-        parseFloat(newEstablishment.lng),
-        newEstablishment.name,
-        '#000'
-      );
+        try {
+            const response = await fetch('http://localhost:5000/api/locations', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    location: `${newEstablishment.lat}, ${newEstablishment.lng}`,
+                    location_name: newEstablishment.name,
+                    type: newEstablishment.type
+                })
+            });
 
-      if (tempMarker) {
-        mapRef.current.removeLayer(tempMarker);
-        setTempMarker(null);
-      }
+            if (response.ok) {
+                const iconMap = {
+                    food: Foods,
+                    market: Market,
+                    school: School,
+                    shop: Shop
+                };
+                
+                // Create and store the new marker
+                const marker = Icons(
+                    iconMap[newEstablishment.type],
+                    [20, 20],
+                    [15, 30],
+                    parseFloat(newEstablishment.lat),
+                    parseFloat(newEstablishment.lng),
+                    newEstablishment.name,
+                    '#CD5C08'
+                );
 
-      setShowEstablishmentModal(false);
-      setNewEstablishment({
-        name: '',
-        type: 'food',
-        lat: '',
-        lng: ''
-      });
+                if (marker) {
+                    establishmentMarkersRef.current.push(marker);
+                }
+
+                // Add to establishments state
+                setEstablishments(prev => [...prev, {
+                    ...newEstablishment,
+                    location: `${newEstablishment.lat}, ${newEstablishment.lng}`
+                }]);
+
+                if (tempMarker) {
+                    mapRef.current.removeLayer(tempMarker);
+                    setTempMarker(null);
+                }
+
+                setShowEstablishmentModal(false);
+                setNewEstablishment({
+                    name: '',
+                    type: 'food',
+                    lat: '',
+                    lng: ''
+                });
+            } else {
+                throw new Error('Failed to add establishment');
+            }
+        } catch (error) {
+            console.error('Error adding establishment:', error);
+            alert('Failed to add establishment. Please try again.');
+        }
+    }
+};
+
+  // Add establishment style configurations
+  const establishmentStyles = {
+    food: {
+      iconSize: [20, 20],
+      iconAnchor: [15, 30],
+      textColor: '#CD5C08',
+      fontSize: '13px',
+      fontWeight: 'bold'
+    },
+    market: {
+      iconSize: [30, 30],
+      iconAnchor: [-6, 5],
+      textColor: '#006633',
+      fontSize: '14px',
+      fontWeight: 'bold'
+    },
+    school: {
+      iconSize: [30, 30],
+      iconAnchor: [-6, 5],
+      textColor: '#000000',
+      fontSize: '14px',
+      fontWeight: 'normal'
+    },
+    shop: {
+      iconSize: [25, 25],
+      iconAnchor: [-7, 10],
+      textColor: '#006BFF',
+      fontSize: '13px',
+      fontWeight: 'bold'
     }
   };
 
-  // Add the styles in a separate useEffect
-  useEffect(() => {
-    const styleSheet = document.createElement("style");
-    styleSheet.innerText = routingStyle;
-    document.head.appendChild(styleSheet);
-    return () => {
-      document.head.removeChild(styleSheet);
-    };
-  }, []);
+  // Location-specific overrides
+  const locationOverrides = {
+    'Isang Cusina': {
+      iconSize: [25, 25],
+      iconAnchor: [20, 35],
+      textColor: '#FF4400'
+    },
+    'Jollibee': {
+      iconSize: [30, 30],
+      iconAnchor: [20, 35],
+      textColor: '#FF0000'
+    },
+    // Add more specific location overrides as needed
+  };
+
+  // Modify fetchEstablishments to clear existing markers first
+  const fetchEstablishments = async () => {
+    try {
+      // Clear existing markers before adding new ones
+      establishmentMarkersRef.current.forEach(marker => {
+        if (mapRef.current && marker) {
+          marker.removeFrom(mapRef.current);
+        }
+      });
+      establishmentMarkersRef.current = [];
+
+      const response = await fetch('http://localhost:5000/api/locations');
+      if (response.ok) {
+        const data = await response.json();
+        setEstablishments(data);
+        
+        data.forEach(est => {
+          const [lat, lng] = est.location.split(',').map(coord => parseFloat(coord.trim()));
+          const iconMap = {
+            food: Foods,
+            market: Market,
+            school: School,
+            shop: Shop
+          };
+
+          // Get base style from establishment type
+          const baseStyle = establishmentStyles[est.type] || establishmentStyles.food;
+          // Get location-specific overrides
+          const override = locationOverrides[est.location_name] || {};
+          // Merge styles with override taking precedence
+          const style = { ...baseStyle, ...override };
+
+          const marker = Icons(
+            iconMap[est.type],
+            style.iconSize,
+            style.iconAnchor,
+            lat,
+            lng,
+            est.location_name,
+            style.textColor
+          );
+
+          if (marker) {
+            establishmentMarkersRef.current.push(marker);
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching establishments:', error);
+    }
+  };
 
   useEffect(() => {
     const initializeMap = async () => {
@@ -436,17 +439,9 @@ const Map = () => {
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             }).addTo(mapRef.current);
 
-            Icons(Foods, [20, 20], [15, 30], 13.700180417677439, 123.48794953736363, 'Isang Cusina', '#CD5C08');
-            Icons(Foods, [20, 20], [15, 30], 13.698309, 123.489842, 'Jollibee', '#CD5C08');
-            Icons(Foods, [20, 20], [-20, 20], 13.6998,123.4901, 'Paborito', '#CD5C08');
-            Icons(Foods, [20, 20], [1, 10], 13.6967,123.4865, 'Macdo', '#CD5C08');
-            Icons(Foods, [20, 20], [2, 10], 13.6981, 123.4908, 'Graceland', '#CD5C08');
-            Icons(Shop, [30, 30], [-7, 10], 13.6968,123.4903, '101', '#006BFF');
-            Icons(Shop, [30, 30], [20, 10], 13.6981,123.4889, 'LCC', '#006BFF');
-            Icons(Market, [30, 30], [-6, 5], 13.69814519585813, 123.48964060036022);
-            Icons(School, [30, 30], [-6, 5], 13.69918264245446, 123.48871985313026);
-            Icons(School, [30, 30], [ ], 13.6960,123.4871, 'Central School', 'black');
-            Icons(School, [30, 30], [-2, 5], 13.6974,123.4823, 'Partido State University');
+            // Remove hardcoded Icons() calls and just fetch establishments
+            await fetchEstablishments();
+
         
             // Function to add text at specific coordinates
             const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
@@ -566,19 +561,6 @@ const Map = () => {
       <div class="report-description-block">
         <span class="report-field-label">Details:</span> ${report.service_description}
       </div>
-
-      ${report.status === 'completed' ? `
-        <div class="completion-details mt-3">
-          <div class="completion-info-block">
-            <div><strong>Completed On:</strong> ${new Date(report.accomplish_date).toLocaleDateString()}</div>
-            <div><strong>Service Time:</strong></div>
-            <div class="ms-3">
-              <small>Departure: ${report.departure_time}</small><br>
-              <small>Arrival: ${report.arrival_time}</small>
-            </div>
-          </div>
-        </div>
-      ` : ''}
     </div>
   </div>
 `;
@@ -643,9 +625,6 @@ const Map = () => {
             }
             if (markersLayerRef.current) {
                 mapRef.current.removeLayer(markersLayerRef.current);
-            }
-            if (routingControlRef.current) {
-                mapRef.current.removeControl(routingControlRef.current);
             }
             
             // Create layers
@@ -716,7 +695,10 @@ const Map = () => {
             drawPath(path);
             }
 
-            console.log('Routing control added:', routingControlRef.current); // Debugging information
+            // Fetch and display establishments after map is initialized
+            await fetchEstablishments();
+
+            console.log('Map initialized successfully'); // Debugging information
             setIsLoading(false);
         } catch (error) {
             console.error('Map initialization error:', error);
@@ -729,17 +711,6 @@ const Map = () => {
 
     // Cleanup function
     return () => {
-      if (routingControlRef.current) {
-        // Remove routing control first
-        try {
-          routingControlRef.current.getPlan().setWaypoints([]);
-          mapRef.current.removeControl(routingControlRef.current);
-          routingControlRef.current = null;
-        } catch (e) {
-          console.error('Error cleaning up routing control:', e);
-        }
-      }
-      
       if (markerRef.current) {
         markerRef.current.remove();
         markerRef.current = null;
@@ -756,6 +727,45 @@ const Map = () => {
       }
     };
   }, [location, locationState.state?.reportId, showEstablishmentModal]);
+
+  // Keep this useEffect for fetching establishments
+  useEffect(() => {
+    if (mapRef.current) {
+      fetchEstablishments();
+    }
+
+    return () => {
+      establishmentMarkersRef.current.forEach(marker => {
+        if (mapRef.current && marker) {
+          marker.removeFrom(mapRef.current);
+        }
+      });
+      establishmentMarkersRef.current = [];
+    };
+  }, [mapRef.current]);
+
+  // Add this new function to handle manual coordinate input
+  const handleCoordinateInput = (e) => {
+    const value = e.target.value;
+    const coords = value.split(',').map(coord => coord.trim());
+    
+    if (coords.length === 2 && coords.every(coord => !isNaN(coord) && Math.abs(coord) <= 180)) {
+        const [lat, lng] = coords;
+        setNewEstablishment(prev => ({
+            ...prev,
+            lat,
+            lng
+        }));
+
+        if (tempMarker) {
+            mapRef.current.removeLayer(tempMarker);
+        }
+
+        const marker = L.marker([lat, lng]).addTo(mapRef.current);
+        setTempMarker(marker);
+        mapRef.current.setView([lat, lng], 18);
+    }
+};
 
   return (
     <div className="container-fluid p-0">
@@ -806,7 +816,7 @@ const Map = () => {
               <div className="card-header bg-primary text-white">
                 <h6 className="mb-0">Controls</h6>
               </div>
-              <div className="card-body">
+              <div className="card-body"> 
                 <button 
                   className="btn btn-outline-primary mb-2 w-100"
                   onClick={() => window.history.back()}
@@ -827,8 +837,7 @@ const Map = () => {
                     if (mapRef.current) {
                       mapRef.current.setView([13.699314763902745, 123.48868054239962], 17);
                     }
-                  }}
-                >
+                  }}>
                   <i className="bi bi-house me-2"></i>
                   Reset View
                 </button>
@@ -885,7 +894,7 @@ const Map = () => {
               className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
               style={{ 
                 backgroundColor: 'rgba(255, 255, 255, 0.8)',
-                zIndex: 1000 
+                zIndex: 1000
               }}
             >
               <div className="text-center">
@@ -933,12 +942,12 @@ const Map = () => {
                 </button>
               </div>
               <div className="map-modal-body">
-                <div className="establishment-form">
+                <div className="establishment-form">                  
                   <div className="form-floating mb-3">
                     <input 
                       type="text" 
                       className="form-control"
-                      id="establishmentName"
+                      id="establishmentName" 
                       placeholder="Enter establishment name"
                       value={newEstablishment.name}
                       onChange={(e) => setNewEstablishment(prev => ({
@@ -970,30 +979,21 @@ const Map = () => {
                     </div>
                   </div>
 
-                  <div className="location-picker mb-3">
-                    <label className="form-label">
-                      <i className="bi bi-geo-alt me-1"></i>
-                      Location
-                    </label>
-                    <div className="location-info">
-                      {newEstablishment.lat && newEstablishment.lng ? (
-                        <>
-                          <div className="coordinates">
-                            <small className="text-muted">Latitude: {newEstablishment.lat}</small>
-                            <small className="text-muted">Longitude: {newEstablishment.lng}</small>
-                          </div>
-                          <span className="location-status success">
-                            <i className="bi bi-check-circle"></i> Location set
-                          </span>
-                        </>
-                      ) : (
-                        <div className="location-prompt">
-                          <i className="bi bi-mouse"></i>
-                          <span>Click on the map to set location</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <div className="form-floating mb-3">
+                    <input 
+                        type="text" 
+                        className="form-control"
+                        id="coordinates"
+                        placeholder="Enter coordinates"
+                        value={`${newEstablishment.lat}${newEstablishment.lat && newEstablishment.lng ? ',' : ''} ${newEstablishment.lng}`}
+                        onChange={(e) => handleCoordinateInput(e)}
+                    />
+                    <label htmlFor="coordinates">Coordinates (latitude, longitude)</label>
+                </div>
+                <div className="alert alert-info mb-3">
+                    <i className="bi bi-info-circle-fill me-2"></i>
+                    Enter the coordinates in format: latitude, longitude
+                </div>
                 </div>
               </div>
               <div className="map-modal-footer">

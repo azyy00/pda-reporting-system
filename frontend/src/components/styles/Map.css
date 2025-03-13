@@ -253,36 +253,13 @@
   color: #0d6efd;
 }
 
-.location-picker .location-info {
-  background-color: #f8f9fa;
-  padding: 1rem;
-  border-radius: 0.375rem;
-  border: 1px solid #dee2e6;
-}
-
-.location-prompt {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #6c757d;
-}
-
-.coordinates {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
-}
-
-.location-status {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-size: 0.875rem;
-}
-
+/* Remove these location picker related styles */
+.location-picker .location-info,
+.location-prompt,
+.coordinates,
+.location-status,
 .location-status.success {
-  color: #198754;
+    display: none;
 }
 
 /* Animation */

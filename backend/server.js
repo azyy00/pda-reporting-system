@@ -534,6 +534,46 @@ app.get('/api/reports/:id/accomplished', async (req, res) => {
     }
 });
 
+// Add new establishment location endpoint
+app.post('/api/locations', async (req, res) => {
+    const { location, location_name, type } = req.body;
+    
+    try {
+        const [result] = await pool.query(
+            'INSERT INTO location (location, location_name, type) VALUES (?, ?, ?)',
+            [location, location_name, type]
+        );
+
+        res.status(201).json({ 
+            message: 'Establishment added successfully',
+            id: result.insertId,
+            location,
+            location_name,
+            type
+        });
+    } catch (error) {
+        console.error('Error adding establishment:', error);
+        res.status(500).json({ 
+            message: 'Failed to add establishment',
+            error: error.message 
+        });
+    }
+});
+
+// Also add a GET endpoint to fetch all establishments
+app.get('/api/locations', async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM location');
+        res.status(200).json(rows);
+    } catch (error) {
+        console.error('Error fetching establishments:', error);
+        res.status(500).json({ 
+            message: 'Failed to fetch establishments',
+            error: error.message 
+        });
+    }
+});
+
 // Start the server
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
