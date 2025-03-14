@@ -22,6 +22,7 @@ const ReportingList = () => {
     const accomplishedModalRef = useRef(null);
     const [toastInstance, setToastInstance] = useState(null);
     const [accomplishedModal, setAccomplishedModal] = useState(null);
+    const [isRefreshing, setIsRefreshing] = useState(false);
 
     const waitForBootstrap = async () => {
         if (typeof window.bootstrap !== 'undefined') {
@@ -108,26 +109,26 @@ const ReportingList = () => {
         }
     };
 
-    useEffect(() => {
-        const fetchReports = async () => {
-            try {
-                setIsLoading(true);
-                const response = await fetch('http://localhost:5000/api/reports');
-                if (response.ok) {
-                    const data = await response.json();
-                    setReports(data);
-                    setError(null);
-                } else {
-                    throw new Error('Failed to fetch reports');
-                }
-            } catch (error) {
-                console.error('Error fetching reports:', error);
-                setError('Failed to load reports. Please try again later.');
-            } finally {
-                setIsLoading(false);
+    const fetchReports = async () => {
+        try {
+            setIsLoading(true);
+            const response = await fetch('http://localhost:5000/api/reports');
+            if (response.ok) {
+                const data = await response.json();
+                setReports(data);
+                setError(null);
+            } else {
+                throw new Error('Failed to fetch reports');
             }
-        };
+        } catch (error) {
+            console.error('Error fetching reports:', error);
+            setError('Failed to load reports. Please try again later.');
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
+    useEffect(() => {
         fetchReports();
     }, []);
 
@@ -238,6 +239,15 @@ const ReportingList = () => {
         );
     };
     /* eslint-enable no-unused-vars */
+
+    const handleRefresh = async () => {
+        setIsRefreshing(true);
+        try {
+            await fetchReports();
+        } finally {
+            setIsRefreshing(false);
+        }
+    };
 
     if (isLoading) {
         return (
@@ -359,8 +369,29 @@ const ReportingList = () => {
                                         <p>Review and manage active maintenance requests</p>
                                     </div>
                                 </div>
-                                <div className="report-counter" role="status" aria-label={`${reports.length} Reports pending`}>
-                                    {reports.length} {reports.length === 1 ? 'Report' : 'Reports'}
+                                <div className="header-controls d-flex align-items-center gap-3">
+                                    <div className="search-container">
+                                      
+                                    </div>
+                                </div>
+                                <div className="d-flex align-items-center gap-3">
+                                    <button 
+                                        className="btn btn-primary refresh-button"
+                                        onClick={handleRefresh}
+                                        disabled={isRefreshing}
+                                        aria-label={isRefreshing ? "Refreshing content..." : "Refresh content"}
+                                        title="Click to refresh the list"
+                                    >
+                                        <div className="d-flex align-items-center gap-2">
+                                            <i className={`bi bi-arrow-repeat ${isRefreshing ? 'spin' : ''}`}></i>
+                                            <span className="button-text">
+                                                {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                                            </span>
+                                        </div>
+                                    </button>
+                                    <div className="report-counter" role="status" aria-label={`${reports.length} Reports pending`}>
+                                        {reports.length} {reports.length === 1 ? 'Report' : 'Reports'}
+                                    </div>
                                 </div>
                             </div>
                         </header>

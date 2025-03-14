@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import './styles/Home.css'; // Updated import path
+import './styles/Home.css';
 
 const Home = () => {
   const [stats, setStats] = useState({
@@ -8,42 +8,105 @@ const Home = () => {
     approvedReports: 0,
     totalLocations: 0
   });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [recentActivities, setRecentActivities] = useState([]);
 
-  const [recentActivities] = useState([
-    {
-      id: 1,
-      type: 'New Report',
-      location: 'San Vicente',
-      timestamp: '2 hours ago',
-      status: 'pending',
-      description: 'Infrastructure development report submitted'
-    },
-    {
-      id: 2,
-      type: 'Approved Report',
-      location: 'Caramoan',
-      timestamp: '5 hours ago',
-      status: 'approved',
-      description: 'Road maintenance project approved'
-    },
-    {
-      id: 3,
-      type: 'Updated Location',
-      location: 'Goa',
-      timestamp: '1 day ago',
-      status: 'updated',
-      description: 'Project coordinates updated'
+  // Add this helper function for relative time formatting
+  const getRelativeTime = (dateString) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInSeconds = Math.floor((now - date) / 1000);
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    const diffInDays = Math.floor(diffInHours / 24);
+
+    if (diffInSeconds < 60) {
+      return 'just now';
+    } else if (diffInMinutes < 60) {
+      return `${diffInMinutes} minute${diffInMinutes > 1 ? 's' : ''} ago`;
+    } else if (diffInHours < 24) {
+      return `${diffInHours} hour${diffInHours > 1 ? 's' : ''} ago`;
+    } else if (diffInDays < 30) {
+      return `${diffInDays} day${diffInDays > 1 ? 's' : ''} ago`;
+    } else {
+      return date.toLocaleDateString();
     }
-  ]);
+  };
 
   useEffect(() => {
-    // In a real app, you would fetch these stats from your backend
-    setStats({
-      pendingReports: 12,
-      approvedReports: 45,
-      totalLocations: 25
-    });
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        // Fetch reports data
+        const reportsResponse = await fetch('http://localhost:5000/api/reports');
+        const reportsData = await reportsResponse.json();
+        
+        // Fetch approved reports
+        const approvedResponse = await fetch('http://localhost:5000/api/approved-reports');
+        const approvedData = await approvedResponse.json();
+        
+        // Fetch locations
+        const locationsResponse = await fetch('http://localhost:5000/api/locations');
+        const locationsData = await locationsResponse.json();
+
+        // Update stats
+        setStats({
+          pendingReports: reportsData.filter(r => r.status === 'pending').length,
+          approvedReports: approvedData.length,
+          totalLocations: locationsData.length
+        });
+
+        // Create recent activities from the latest data
+        const activities = [
+          ...reportsData.map(report => ({
+            id: report.id,
+            type: 'New Report',
+            location: report.address,
+            timestamp: getRelativeTime(report.date), // Use the new helper function
+            status: report.status,
+            description: report.service_description
+          })),
+          ...approvedData.slice(0, 3).map(report => ({
+            id: report.id,
+            type: 'Approved Report',
+            location: report.address,
+            timestamp: getRelativeTime(report.date), // Use the new helper function
+            status: 'approved',
+            description: report.service_description
+          }))
+        ]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5);
+
+        setRecentActivities(activities);
+        setError(null);
+      } catch (err) {
+        setError('Failed to fetch data. Please try again later.');
+        console.error('Error fetching data:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+    // Set up polling interval for real-time updates
+    const interval = setInterval(fetchData, 30000); // Poll every 30 seconds
+
+    return () => clearInterval(interval);
   }, []);
+
+  if (error) {
+    return (
+      <div className="error-container" role="alert">
+        <i className="bi bi-exclamation-triangle"></i>
+        <p>{error}</p>
+        <button onClick={() => window.location.reload()} className="retry-button">
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="home-container" role="main">
@@ -69,31 +132,31 @@ const Home = () => {
       <section className="stats-section" aria-labelledby="stats-title">
         <h2 id="stats-title" className="section-title">System Overview</h2>
         <div className="stats-grid" role="group" aria-label="Statistics overview">
-          <div className="stat-card" tabIndex="0" aria-label="Pending reports statistics">
+          <div className={`stat-card ${loading ? 'loading' : ''}`} tabIndex="0" aria-label="Pending reports statistics">
             <i className="bi bi-hourglass-split" aria-hidden="true"></i>
-            <h3>{stats.pendingReports}</h3>
+            <h3>{loading ? '...' : stats.pendingReports}</h3>
             <p>Pending Reports</p>
-            <div className="stat-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>12% this week</span>
+            <div className="stat-trend">
+              <i className="bi bi-clock"></i>
+              <span>Real-time data</span>
             </div>
           </div>
-          <div className="stat-card" tabIndex="0" aria-label="Approved reports statistics">
+          <div className={`stat-card ${loading ? 'loading' : ''}`} tabIndex="0" aria-label="Approved reports statistics">
             <i className="bi bi-check-circle" aria-hidden="true"></i>
-            <h3>{stats.approvedReports}</h3>
+            <h3>{loading ? '...' : stats.approvedReports}</h3>
             <p>Approved Reports</p>
             <div className="stat-trend positive">
               <i className="bi bi-arrow-up"></i>
-              <span>8% this week</span>
+              <span>Updated live</span>
             </div>
           </div>
-          <div className="stat-card" tabIndex="0" aria-label="Total locations statistics">
+          <div className={`stat-card ${loading ? 'loading' : ''}`} tabIndex="0" aria-label="Total locations statistics">
             <i className="bi bi-geo-alt" aria-hidden="true"></i>
-            <h3>{stats.totalLocations}</h3>
+            <h3>{loading ? '...' : stats.totalLocations}</h3>
             <p>Tracked Locations</p>
-            <div className="stat-trend neutral">
-              <i className="bi bi-dash"></i>
-              <span>Stable</span>
+            <div className="stat-trend">
+              <i className="bi bi-broadcast"></i>
+              <span>Live tracking</span>
             </div>
           </div>
         </div>
@@ -131,66 +194,89 @@ const Home = () => {
       <section className="recent-activity-section" aria-labelledby="activity-title">
         <h2 id="activity-title" className="section-title">Recent Activity</h2>
         <div className="activity-list" role="list">
-          {recentActivities.map(activity => (
-            <div 
-              key={activity.id} 
-              className={`activity-card ${activity.status}`} 
-              role="listitem"
-              tabIndex="0"
-            >
-              <div className="activity-icon" aria-hidden="true">
-                {activity.status === 'pending' && <i className="bi bi-hourglass-split"></i>}
-                {activity.status === 'approved' && <i className="bi bi-check-circle"></i>}
-                {activity.status === 'updated' && <i className="bi bi-arrow-clockwise"></i>}
+          {loading ? (
+            <div className="loading-activities">
+              <div className="loading-spinner">
+                <i className="bi bi-arrow-repeat"></i>
               </div>
-              <div className="activity-details">
-                <h4>{activity.type}</h4>
-                <p className="location"><i className="bi bi-geo-alt-fill"></i> {activity.location}</p>
-                <p className="description">{activity.description}</p>
-                <div className="activity-meta">
-                  <small className="timestamp"><i className="bi bi-clock"></i> {activity.timestamp}</small>
-                  <span className={`status-badge ${activity.status}`}>{activity.status}</span>
+              <p>Loading recent activities...</p>
+            </div>
+          ) : recentActivities.length === 0 ? (
+            <div className="no-activities">
+              <i className="bi bi-inbox"></i>
+              <p>No recent activities</p>
+            </div>
+          ) : (
+            recentActivities.map(activity => (
+              <div 
+                key={activity.id} 
+                className={`activity-card ${activity.status}`} 
+                role="listitem"
+                tabIndex="0"
+              >
+                <div className="activity-icon" aria-hidden="true">
+                  {activity.status === 'pending' && <i className="bi bi-hourglass-split"></i>}
+                  {activity.status === 'approved' && <i className="bi bi-check-circle"></i>}
+                  {activity.status === 'updated' && <i className="bi bi-arrow-clockwise"></i>}
+                </div>
+                <div className="activity-details">
+                  <h4>{activity.type}</h4>
+                  <p className="location"><i className="bi bi-geo-alt-fill"></i> {activity.location}</p>
+                  <p className="description">{activity.description}</p>
+                  <div className="activity-meta">
+                    <small className="timestamp"><i className="bi bi-clock"></i> {activity.timestamp}</small>
+                    <span className={`status-badge ${activity.status}`}>{activity.status}</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
 
-      {/* About Section */}
+      {/* Enhanced About Section */}
       <section className="about-section" aria-labelledby="about-title">
-        <h2 id="about-title" className="section-title">About PDA</h2>
+        <h2 id="about-title" className="section-title">About PDA Reporting System</h2>
         <div className="about-content">
-          <p tabIndex="0">
-            The Partido Development Administration (PDA) is dedicated to fostering sustainable development
-            and growth across the Partido District. Our reporting system helps track and manage various
-            development projects, ensuring efficient resource allocation and timely implementation.
-          </p>
-          <div className="features" role="group" aria-label="Key features">
-            <div className="feature" tabIndex="0">
-              <div className="feature-icon">
-                <i className="bi bi-graph-up" aria-hidden="true"></i>
+          <div className="about-grid">
+            <div className="about-text">
+              <p className="lead-text" tabIndex="0">
+                Streamlining service delivery through intelligent routing and real-time tracking
+              </p>
+              <p tabIndex="0">
+                Our advanced reporting system implements Dijkstra's algorithm for optimal route planning,
+                ensuring efficient service delivery across the Partido District. With real-time tracking
+                and smart dispatch, we minimize response times and maximize resource utilization.
+              </p>
+              <div className="key-metrics">
+                <div className="metric">
+                  <i className="bi bi-lightning-charge"></i>
+                  <span>Average Response Time</span>
+                  <strong>30 mins</strong>
+                </div>
+                <div className="metric">
+                  <i className="bi bi-graph-up-arrow"></i>
+                  <span>Service Efficiency</span>
+                  <strong>95%</strong>
+                </div>
+                <div className="metric">
+                  <i className="bi bi-geo-alt"></i>
+                  <span>Coverage Area</span>
+                  <strong>100%</strong>
+                </div>
               </div>
-              <h4>Data-Driven Decisions</h4>
-              <p>Make informed decisions based on real-time project data and analytics</p>
             </div>
-            <div className="feature" tabIndex="0">
-              <div className="feature-icon">
-                <i className="bi bi-geo" aria-hidden="true"></i>
-              </div>
-              <h4>Location Tracking</h4>
-              <p>Monitor project locations and progress across the district</p>
-            </div>
-            <div className="feature" tabIndex="0">
-              <div className="feature-icon">
-                <i className="bi bi-people" aria-hidden="true"></i>
-              </div>
-              <h4>Collaborative Platform</h4>
-              <p>Work together efficiently with team members and stakeholders</p>
+            <div className="about-image">
+              <img 
+                src="/images/route-optimization.svg" 
+                alt="Route optimization visualization"
+                className="feature-image" 
+              />
             </div>
           </div>
         </div>
       </section>
+      
     </div>
   );
 };

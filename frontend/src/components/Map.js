@@ -305,46 +305,47 @@ const Map = () => {
   // Add establishment style configurations
   const establishmentStyles = {
     food: {
-      iconSize: [20, 20],
+      iconSize: [15, 15],
       iconAnchor: [15, 30],
       textColor: '#CD5C08',
-      fontSize: '13px',
-      fontWeight: 'bold'
+      fontSize: '12px',
+      fontWeight: '200'
     },
     market: {
-      iconSize: [30, 30],
+      iconSize: [15, 15],
       iconAnchor: [-6, 5],
       textColor: '#006633',
-      fontSize: '14px',
-      fontWeight: 'bold'
+      fontSize: '12px',
+      fontWeight: '200'
     },
     school: {
-      iconSize: [30, 30],
+      iconSize: [15, 15],
       iconAnchor: [-6, 5],
       textColor: '#000000',
-      fontSize: '14px',
-      fontWeight: 'normal'
+      fontSize: '12px',
+      fontWeight: '200'
     },
     shop: {
-      iconSize: [25, 25],
+      iconSize: [15, 15],
       iconAnchor: [-7, 10],
       textColor: '#006BFF',
-      fontSize: '13px',
-      fontWeight: 'bold'
+      fontSize: '12px',
+      fontWeight: '200'
     }
   };
 
   // Location-specific overrides
   const locationOverrides = {
     'Isang Cusina': {
-      iconSize: [25, 25],
-      iconAnchor: [20, 35],
-      textColor: '#FF4400'
+      iconSize: [15, 15],
+      iconAnchor: [15, 30],
+      textColor: '#CD5C08',
+      fontSize: '12px',
+      fontWeight: '200'
+     
     },
     'Jollibee': {
-      iconSize: [30, 30],
-      iconAnchor: [20, 35],
-      textColor: '#FF0000'
+      
     },
     // Add more specific location overrides as needed
   };

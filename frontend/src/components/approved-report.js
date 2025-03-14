@@ -10,26 +10,36 @@ const ApprovedReports = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [sortConfig, setSortConfig] = useState({ key: 'date', direction: 'desc' });
     const [selectedReport, setSelectedReport] = useState(null);
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const printRef = useRef(null);
+    const [refreshTrigger, setRefreshTrigger] = useState(0);
 
     useEffect(() => {
         fetchApprovedReports();
-    }, []);
+    }, [refreshTrigger]);
 
     const fetchApprovedReports = async () => {
+        setIsRefreshing(true);
         try {
-            const response = await fetch('http://localhost:5000/api/approved-reports');
+            const response = await fetch('http://localhost:5000/api/approved-reports', {
+                headers: {
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache',
+                    'Expires': '0'
+                }
+            });
             if (!response.ok) throw new Error('Failed to fetch approved reports');
             const data = await response.json();
             setApprovedReports(data);
-            setLoading(false);
+            setError(null);
         } catch (error) {
             setError(error.message);
+        } finally {
+            setIsRefreshing(false);
             setLoading(false);
         }
     };
 
-    // Sort function
     const sortData = (key) => {
         setSortConfig({
             key,
@@ -37,14 +47,12 @@ const ApprovedReports = () => {
         });
     };
 
-    // Filter function
     const filteredReports = approvedReports.filter(report => 
         Object.values(report).some(value => 
             String(value).toLowerCase().includes(searchTerm.toLowerCase())
         )
     );
 
-    // Sort the filtered data
     const sortedReports = [...filteredReports].sort((a, b) => {
         if (sortConfig.key === 'date') {
             return sortConfig.direction === 'asc' 
@@ -90,6 +98,20 @@ const ApprovedReports = () => {
         printWindow.document.write('</body></html>');
         printWindow.document.close();
         printWindow.print();
+    };
+
+    const handleRefresh = () => {
+        setIsRefreshing(true);
+        fetchApprovedReports()
+            .then(() => {
+                // Successfully refreshed
+                setIsRefreshing(false);
+            })
+            .catch((error) => {
+                console.error('Error refreshing:', error);
+                setIsRefreshing(false);
+                setError('Failed to refresh reports');
+            });
     };
 
     if (loading) {
@@ -143,11 +165,15 @@ const ApprovedReports = () => {
                                 </div>
                             </div>
                             <button 
-                                className="btn btn-outline-primary"
-                                onClick={fetchApprovedReports}
-                                title="Refresh"
+                                className="btn btn-primary refresh-button"
+                                onClick={handleRefresh}
+                                disabled={isRefreshing}
+                                aria-label="Refresh reports"
                             >
-                                <i className="bi bi-arrow-clockwise"></i>
+                                <div className="d-flex align-items-center gap-2">
+                                    <i className={`bi bi-arrow-clockwise ${isRefreshing ? 'spin' : ''}`}></i>
+                                    <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+                                </div>
                             </button>
                         </div>
                     </div>
