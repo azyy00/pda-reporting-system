@@ -234,6 +234,65 @@ const PlumberMap = () => {
       });
     };
 
+    const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
+        const marker = L.marker([lat, lng], {
+            icon: L.divIcon({
+                className: 'icon-with-label',
+                html: `<div style="display: flex; align-items: center;">
+                         <img src="${iconUrl}" style="width: ${iconSize[0]}px; height: ${iconSize[1]}px; margin-right: 5px;" />
+                         <span style="color: ${textColor};">${text}</span>
+                       </div>`,
+                iconSize: [iconSize[0] + 50, iconSize[1]],
+                iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]]
+            })
+        }).addTo(mapRef.current);
+
+        // Add a simple popup without edit/delete buttons
+        marker.bindPopup(`
+            <div class="establishment-popup">
+                <h3>${text}</h3>
+                <div class="info-row">
+                    <i class="bi bi-geo-alt"></i>
+                    <span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span>
+                </div>
+            </div>
+        `);
+
+        return marker;
+    };
+
+    const fetchAndDisplayEstablishments = async () => {
+        try {
+            const response = await fetch('http://localhost:5000/api/locations');
+            if (response.ok) {
+                const locations = await response.json();
+                
+                // Create markers for each location
+                Object.entries(locations).forEach(([name, data]) => {
+                    const { lat, lng, type } = data;
+                    const iconMap = {
+                        food: Foods,
+                        market: Market,
+                        school: School,
+                        shop: Shop
+                    };
+
+                    Icons(
+                        iconMap[type] || Foods,
+                        [20, 20],
+                        [15, 30],
+                        lat,
+                        lng,
+                        name,
+                        '#333'
+                    );
+                });
+            }
+        } catch (error) {
+            console.error('Error fetching establishments:', error);
+        }
+    };
+
     useEffect(() => {
         const initializeMap = async () => {
             try {
@@ -260,77 +319,9 @@ const PlumberMap = () => {
                               maxZoom: 20,
                               attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                             }).addTo(mapRef.current);
-                            const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
-                                const marker = L.marker([lat, lng], {
-                                  icon: L.divIcon({
-                                    className: 'icon-with-label',
-                                    html: `<div style="display: flex; align-items: center;">
-                                             <img src="${iconUrl}" style="width: ${iconSize[0]}px; height: ${iconSize[1]}px; margin-right: 5px;" />
-                                             <span style="color: ${textColor};">${text}</span>
-                                           </div>`,
-                                    iconSize: [iconSize[0] + 50, iconSize[1]], // Adjust size as needed
-                                    iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]] // Adjust anchor as needed
-                                  })
-                                }).addTo(mapRef.current);
-                      
-                                return marker;
-                              };
-                      
-                              Icons(Foods, [20, 20], [15, 30], 13.700180417677439, 123.48794953736363, 'Isang Cusina', '#CD5C08');
-                              Icons(Foods, [20, 20], [15, 30], 13.698309, 123.489842, 'Jollibee', '#CD5C08');
-                              Icons(Foods, [20, 20], [-20, 20], 13.6998,123.4901, 'Paborito', '#CD5C08');
-                              Icons(Foods, [20, 20], [1, 10], 13.6967,123.4865, 'Macdo', '#CD5C08');
-                              Icons(Foods, [20, 20], [2, 10], 13.6981, 123.4908, 'Graceland', '#CD5C08');
-                              Icons(Shop, [30, 30], [-7, 10], 13.6968,123.4903, '101', '#006BFF');
-                              Icons(Shop, [30, 30], [20, 10], 13.6981,123.4889, 'LCC', '#006BFF');
-                              Icons(Market, [30, 30], [-6, 5], 13.69814519585813, 123.48964060036022);
-                              Icons(School, [30, 30], [-6, 5], 13.69918264245446, 123.48871985313026);
-                              Icons(School, [30, 30], [-2, 5], 13.6974,123.4823, 'Partido State University');
-                              Icons(School, [30, 30], [ ], 13.6960,123.4871, 'Central School', 'black');
-                            
-                              // Function to add text at specific coordinates
-                              const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
-                                L.marker([lat, lng], {
-                                  icon: L.divIcon({
-                                    className: 'text-marker', // Optional CSS class
-                                    html: `
-                                      <div style="
-                                        font-size: ${fontSize};
-                                        font-weight: bold;
-                                        color: ${color};
-                                        background-color: ${backgroundColor};
-                                        padding: ${padding};
-                                        border-radius: ${borderRadius};
-                                        transform: rotate(${rotation}deg);
-                                        white-space: nowrap;
-                                      ">
-                                        ${text}
-                                      </div>
-                                    `,
-                                    iconSize: [100, 30], // Adjust size as needed
-                                  }),
-                                }).addTo(mapRef.current);
-                              };
-                      
-                              // Example: Add text at specific coordinates
-                              addTextMarker( 13.6989,123.4856, 'Belen', -5, '13px', '#9F8383'); 
-                              addTextMarker(13.6994,123.4876, 'Belen', -20, '13px', '#9F8383'); 
-                              addTextMarker( 13.6990, 123.4819, 'Belen', 16, '13px', '#9F8383'); 
-                              addTextMarker(13.6995,123.4882, 'Burgos', -98, '10px', '#9F8383'); 
-                              addTextMarker(13.6985,123.4882, 'Burgos', -90, '10px', '#9F8383'); 
-                              addTextMarker( 13.6974, 123.4848, 'Panday', -8, '13px', '#9F8383'); 
-                              addTextMarker( 13.6978,123.4875, 'Panday', -2, '13px', '#9F8383'); 
-                              addTextMarker( 13.6978892611838, 123.49112321655518, 'Panday', -2, '12px', '#9F8383'); 
-                              addTextMarker(13.6966, 123.4848, 'San Juan Bautista(Pob)', -10, '10px', '#9F8383');
-                              addTextMarker(13.69689,123.4877, 'San Juan Bautista (Pob)', -1, '10px', '#9F8383');
-                              addTextMarker(13.6969,123.4898, 'San Juan Evangelista (Pob)', -1, '10px', '#9F8383');
-                              addTextMarker( 13.6949, 123.4837, 'Mabini', -100, '13px', '#9F8383');
-                              addTextMarker( 13.6993,123.4896, 'La purisima', -6, '10px', '#9F8383');
-                              addTextMarker( 13.6995,123.4910, 'La purisima', -6, '10px', '#9F8383');
-                              addTextMarker( 13.6997,123.4928, 'La purisima', -6, '10px', '#9F8383');
-                              addTextMarker(13.69875,123.4907, 'San Isidro', -1, '12px', '#9F8383'); 
-                              addTextMarker(13.6988, 123.4935, 'San Isidro', -1, '12px', '#9F8383'); 
-                            
+
+                    // Add establishments to the map
+                    await fetchAndDisplayEstablishments();
 
                     // Add PDA Office marker first
                     L.marker(startingPoint, {
@@ -358,75 +349,76 @@ const PlumberMap = () => {
                         if (locationState.state.reportDetails) {
                             const details = locationState.state.reportDetails;
                             const popupContent = `
-                                <div class="incident-popup">
+                                <div class="pr-popup">
+                                    <div class="pr-status-badge">${details.status}</div>
                                     ${details.proof ? `
-                                        <div class="popup-image-container">
+                                        <div class="pr-image-container">
                                             <img 
-                                                src="${details.proof.startsWith('data:') ? 
-                                                    details.proof : 
-                                                    `data:image/jpeg;base64,${details.proof}`}" 
-                                                alt="Report Image"
-                                                class="popup-img"
-                                                onerror="this.style.display='none';this.parentElement.innerHTML='<div class=\'no-image-fallback\'>No image available</div>'"
+                                                src="${details.proof.startsWith('data:') ? details.proof : `data:image/jpeg;base64,${details.proof}`}"
+                                                class="pr-image"
+                                                alt="Report proof"
+                                                onerror="this.onerror=null;this.src='fallback-image.jpg';"
                                             />
                                         </div>
                                     ` : ''}
-                                    
-                                    <div class="popup-content">
-                                        <div class="popup-info-grid">
-                                            <div class="popup-info-row">
-                                                <div class="popup-info-item">
-                                                    <span class="info-label">Name:</span>
-                                                    <span class="info-value">${details.client_name}</span>
-                                                </div>
-                                                <div class="popup-info-item">
-                                                    <span class="info-label">Contact:</span>
-                                                    <span class="info-value">${details.contact_no}</span>
-                                                </div>
+                                    <div class="pr-content">
+                                        <div class="pr-header">
+                                            <div class="pr-date">
+                                                <i class="bi bi-calendar3"></i>
+                                                ${new Date(details.date).toLocaleDateString()}
                                             </div>
-                                            
-                                            <div class="popup-info-row">
-                                                <div class="popup-info-item">
-                                                    <span class="info-label">Service:</span>
-                                                    <span class="info-value">${details.service}</span>
+                                            <h3 class="pr-title">${details.client_name}</h3>
+                                            <div class="pr-service-type">
+                                                <i class="bi bi-tools"></i>
+                                                ${details.service}
+                                            </div>
+                                        </div>
+
+                                        <div class="pr-info-grid">
+                                            <div class="pr-info-row">
+                                                <div class="pr-info-item">
+                                                    <span class="pr-label">Contact</span>
+                                                    <span class="pr-value">
+                                                        <i class="bi bi-telephone me-1"></i>
+                                                        ${details.contact_no}
+                                                    </span>
                                                 </div>
-                                                <div class="popup-info-item">
-                                                    <span class="info-label">Date:</span>
-                                                    <span class="info-value">${new Date(details.date).toLocaleDateString()}</span>
+                                                <div class="pr-info-item">
+                                                    <span class="pr-label">Address</span>
+                                                    <span class="pr-value">
+                                                        <i class="bi bi-geo-alt me-1"></i>
+                                                        ${details.address}
+                                                    </span>
                                                 </div>
                                             </div>
 
-                                            <div class="popup-info-full">
-                                                <span class="info-label">Address:</span>
-                                                <span class="info-value">${details.address}</span>
+                                            <div class="pr-info-item">
+                                                <span class="pr-label">Service</span>
+                                                <span class="pr-value">${details['nature of service']}</span>
                                             </div>
 
-                                            ${details.service_description ? `
-                                                <div class="popup-info-full">
-                                                    <span class="info-label">Description:</span>
-                                                    <span class="info-value description">${details.service_description}</span>
-                                                </div>
-                                            ` : ''}
+                                            <div class="pr-description">
+                                                <span class="pr-label">Details</span>
+                                                <p class="pr-value">${details.service_description || 'No details provided'}</p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             `;
 
                             workMarker.bindPopup(popupContent, {
-                                maxWidth: 280,
-                                className: 'mobile-popup',
+                                maxWidth: 300,
+                                className: 'pr-popup-container',
                                 closeButton: true,
                                 autoPan: true,
-                                autoPanPadding: [50, 50]
-                            }).openPopup();
+                                autoPanPadding: [10, 10]
+                            });
                         }
 
                         const startNode = 'A1';
                         const endNode = findNearestNode(lat, lng);
                         const path = dijkstra(graph, startNode, endNode);
                         drawPath(path);
-                        
-                        // Remove or comment out the existing routing control code if you want to use only Dijkstra's path
                     }
                 }
 

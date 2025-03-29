@@ -539,6 +539,19 @@ app.post('/api/locations', async (req, res) => {
     const { location, location_name, type } = req.body;
     
     try {
+        // Check if establishment with same name already exists
+        const [existing] = await pool.query(
+            'SELECT * FROM location WHERE location_name = ?',
+            [location_name]
+        );
+
+        if (existing.length > 0) {
+            return res.status(400).json({
+                message: 'An establishment with this name already exists'
+            });
+        }
+
+        // Insert new establishment
         const [result] = await pool.query(
             'INSERT INTO location (location, location_name, type) VALUES (?, ?, ?)',
             [location, location_name, type]
@@ -546,10 +559,12 @@ app.post('/api/locations', async (req, res) => {
 
         res.status(201).json({ 
             message: 'Establishment added successfully',
-            id: result.insertId,
-            location,
-            location_name,
-            type
+            establishment: {
+                id: result.insertId,
+                name: location_name,
+                location: location,
+                type: type
+            }
         });
     } catch (error) {
         console.error('Error adding establishment:', error);
@@ -572,7 +587,7 @@ app.get('/api/locations', async (req, res) => {
             locationMap[loc.location_name] = { 
                 lat, 
                 lng,
-                type: loc.type // Include the type in the response
+                type: loc.type
             };
         });
 
@@ -581,6 +596,91 @@ app.get('/api/locations', async (req, res) => {
         console.error('Error fetching locations:', error);
         res.status(500).json({ 
             message: 'Failed to fetch locations',
+            error: error.message 
+        });
+    }
+});
+
+// Add DELETE endpoint for locations
+app.delete('/api/locations/:name', async (req, res) => {
+    const { name } = req.params;
+
+    try {
+        // First check if the establishment exists
+        const [checkResult] = await pool.query(
+            'SELECT * FROM location WHERE location_name = ?',
+            [name]
+        );
+
+        if (checkResult.length === 0) {
+            return res.status(404).json({ 
+                message: 'Establishment not found'
+            });
+        }
+
+        // Delete the establishment
+        const [result] = await pool.query(
+            'DELETE FROM location WHERE location_name = ?',
+            [name]
+        );
+
+        if (result.affectedRows === 0) {
+            throw new Error('Failed to delete establishment');
+        }
+
+        res.status(200).json({ 
+            message: 'Establishment deleted successfully',
+            name: name
+        });
+    } catch (error) {
+        console.error('Error deleting establishment:', error);
+        res.status(500).json({ 
+            message: 'Failed to delete establishment',
+            error: error.message 
+        });
+    }
+});
+
+// Update the PUT endpoint for locations
+app.put('/api/locations/:name', async (req, res) => {
+    const { name } = req.params;
+    const { location, location_name, type } = req.body;
+
+    try {
+        // First check if the establishment exists
+        const [checkResult] = await pool.query(
+            'SELECT * FROM location WHERE location_name = ?',
+            [name]
+        );
+
+        if (checkResult.length === 0) {
+            return res.status(404).json({ 
+                message: 'Establishment not found'
+            });
+        }
+
+        // Update the establishment
+        const [result] = await pool.query(
+            'UPDATE location SET location = ?, location_name = ?, type = ? WHERE location_name = ?',
+            [location, location_name, type, name]
+        );
+
+        if (result.affectedRows === 0) {
+            throw new Error('Failed to update establishment');
+        }
+
+        res.status(200).json({ 
+            message: 'Establishment updated successfully',
+            establishment: {
+                name: location_name,
+                location: location,
+                type: type
+            }
+        });
+    } catch (error) {
+        console.error('Error updating establishment:', error);
+        res.status(500).json({ 
+            message: 'Failed to update establishment',
             error: error.message 
         });
     }

@@ -425,3 +425,205 @@
         font-size: 0.75rem;
     }
 }
+
+/* Add these styles for establishment popups in plumber view */
+.establishment-popup {
+    min-width: 200px;
+    padding: 10px;
+}
+
+.establishment-popup h3 {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+}
+
+.establishment-popup .info-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    color: #666;
+}
+
+.establishment-popup .info-row i {
+    color: #0d6efd;
+}
+
+/* Remove any edit/delete related styles */
+.establishment-popup .action-buttons,
+.establishment-popup .edit-btn,
+.establishment-popup .delete-btn {
+    display: none;
+}
+
+/* Mobile-optimized Plumber Report Popup */
+.pr-popup {
+    min-width: 240px;
+    max-width: 90%;
+    padding: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.pr-popup .leaflet-popup-content {
+    margin: 0;
+    width: 100% !important;
+}
+
+.pr-popup .leaflet-popup-content-wrapper {
+    padding: 0;
+    border-radius: 12px;
+}
+
+.pr-popup .leaflet-popup-tip-container {
+    display: none;
+}
+
+.pr-status-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #ffc107;
+    color: #000;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 500;
+    z-index: 1;
+}
+
+.pr-image-container {
+    width: 100%;
+    height: 120px;
+    position: relative;
+    background: #f8f9fa;
+    overflow: hidden;
+}
+
+.pr-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pr-content {
+    padding: 12px;
+    background: white;
+}
+
+.pr-header {
+    margin-bottom: 8px;
+}
+
+.pr-date {
+    font-size: 10px;
+    color: #6c757d;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pr-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #2c3e50;
+    margin: 0 0 4px 0;
+    line-height: 1.3;
+}
+
+.pr-service-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #e7f1ff;
+    color: #0d6efd;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 500;
+}
+
+.pr-info-grid {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.pr-info-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+}
+
+.pr-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pr-label {
+    font-size: 9px;
+    color: #6c757d;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pr-value {
+    font-size: 12px;
+    color: #2c3e50;
+    line-height: 1.4;
+}
+
+.pr-address {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+    margin-top: 4px;
+    border-top: 1px solid #dee2e6;
+}
+
+.pr-description {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    background: #f8f9fa;
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.pr-description .pr-label {
+    margin-bottom: 2px;
+}
+
+.pr-description .pr-value {
+    font-size: 12px;
+    line-height: 1.5;
+    color: #495057;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    .pr-popup {
+        background: #212529;
+    }
+
+    .pr-title {
+        color: #f8f9fa;
+    }
+
+    .pr-value {
+        color: #e9ecef;
+    }
+
+    .pr-description {
+        color: #ced4da;
+    }
+
+    .pr-address {
+        border-color: #495057;
+    }
+}

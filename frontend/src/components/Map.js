@@ -286,14 +286,60 @@ const Map = () => {
     const marker = L.marker([lat, lng], {
       icon: L.divIcon({
         className: 'icon-with-label',
-        html: `<div style="display: flex; align-items: center;">
-                <img src="${iconUrl}" style="width: ${iconSize[0]}px; height: ${iconSize[1]}px; margin-right: 5px;" />
-                <span style="color: ${textColor};">${text}</span>
-            </div>`,
+        html: `<div class="icon-container">
+                <img src="${iconUrl}" class="establishment-icon" />
+                <span class="icon-label">${text}</span>
+              </div>`,
         iconSize: [iconSize[0] + 50, iconSize[1]],
         iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]]
-      })
+      }),
+      establishmentName: text
     }).addTo(mapRef.current);
+
+    // Add popup with edit/delete buttons
+    marker.bindPopup(() => {
+      const popupContent = document.createElement('div');
+      popupContent.className = 'establishment-popup';
+      popupContent.innerHTML = `
+        <h3>${text}</h3>
+        <div class="info-row">
+          <i class="bi bi-geo-alt"></i>
+          <span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span>
+        </div>
+        <div class="action-buttons">
+          <button class="edit-btn">
+            <i class="bi bi-pencil"></i>
+            Edit
+          </button>
+          <button class="delete-btn">
+            <i class="bi bi-trash"></i>
+            Delete
+          </button>
+        </div>
+      `;
+
+      // Add event listeners
+      const editBtn = popupContent.querySelector('.edit-btn');
+      const deleteBtn = popupContent.querySelector('.delete-btn');
+
+      editBtn.addEventListener('click', () => {
+        setEditingEstablishment({
+          name: text,
+          lat: lat,
+          lng: lng,
+          type: getEstablishmentType(iconUrl)
+        });
+        setShowEditModal(true);
+        marker.closePopup();
+      });
+
+      deleteBtn.addEventListener('click', () => {
+        handleDeleteEstablishment(text);
+        marker.closePopup();
+      });
+
+      return popupContent;
+    });
 
     return marker;
   };
@@ -320,6 +366,8 @@ const Map = () => {
   const [tempMarker, setTempMarker] = useState(null);
   const establishmentMarkersRef = useRef([]);
   const [establishments, setEstablishments] = useState([]);
+  const [editingEstablishment, setEditingEstablishment] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
 
   const handleAddEstablishment = async () => {
     if (newEstablishment.name && newEstablishment.lat && newEstablishment.lng) {
@@ -451,8 +499,9 @@ const Map = () => {
         const locations = await response.json();
         setEstablishments(locations);
         
-        locations.forEach(est => {
-          const [lat, lng] = est.location.split(',').map(coord => parseFloat(coord.trim()));
+        // Create markers for each location
+        Object.entries(locations).forEach(([name, data]) => {
+          const { lat, lng, type } = data;
           const iconMap = {
             food: Foods,
             market: Market,
@@ -460,21 +509,15 @@ const Map = () => {
             shop: Shop
           };
 
-          // Get base style from establishment type
-          const baseStyle = establishmentStyles[est.type] || establishmentStyles.food;
-          // Get location-specific overrides
-          const override = locationOverrides[est.location_name] || {};
-          // Merge styles with override taking precedence
-          const style = { ...baseStyle, ...override };
-
+          // Use the Icons function to create marker with edit/delete functionality
           const marker = Icons(
-            iconMap[est.type],
-            style.iconSize,
-            style.iconAnchor,
+            iconMap[type] || Foods,
+            [20, 20],
+            [15, 30],
             lat,
             lng,
-            est.location_name,
-            style.textColor
+            name,
+            '#333'
           );
 
           if (marker) {
@@ -494,7 +537,7 @@ const Map = () => {
           // Initialize map first
           const [lat, lng] = locationState.state?.location ? 
             locationState.state.location.split(',').map(num => parseFloat(num.trim())) : 
-            [13.699314763902745, 123.48868054239962]; // Default coordinates
+            [13.699314763902745, 123.48868054239962];
 
           mapRef.current = L.map(containerRef.current).setView([lat, lng], 17);
 
@@ -505,33 +548,6 @@ const Map = () => {
           }).addTo(mapRef.current);
 
           // Fetch and add establishments
-          const fetchEstablishments = async () => {
-            try {
-              const response = await fetch('http://localhost:5000/api/locations');
-              if (response.ok) {
-                const locations = await response.json();
-                Object.entries(locations).forEach(([name, data]) => {
-                  const { lat, lng, type } = data;
-                  // Pass both type and name to customIcon
-                  const marker = L.marker([lat, lng], {
-                    icon: customIcon(type, name)  // Pass the name here
-                  })
-                    .addTo(mapRef.current)
-                    .bindPopup(`
-                      <div class="establishment-popup">
-                        <h3>${name}</h3>
-                        <p><i class="bi bi-geo-alt"></i> ${lat}, ${lng}</p>
-                        <p><i class="bi bi-tag"></i> ${type || 'Establishment'}</p>
-                      </div>
-                    `);
-                  establishmentMarkersRef.current.push(marker);
-                });
-              }
-            } catch (error) {
-              console.error('Error fetching establishments:', error);
-            }
-          };
-
           await fetchEstablishments();
 
           // If we have a report location, show it
@@ -715,6 +731,91 @@ const Map = () => {
       default:
         return '/icons/default.png';
     }
+  };
+
+  // Add this function to handle establishment deletion
+  const handleDeleteEstablishment = async (name) => {
+    if (window.confirm(`Are you sure you want to delete ${name}?`)) {
+      try {
+        const response = await fetch(`http://localhost:5000/api/locations/${name}`, {
+          method: 'DELETE'
+        });
+
+        if (response.ok) {
+          // Remove marker from map
+          const markerToRemove = establishmentMarkersRef.current.find(
+            marker => marker.options.establishmentName === name
+          );
+          if (markerToRemove) {
+            mapRef.current.removeLayer(markerToRemove);
+            establishmentMarkersRef.current = establishmentMarkersRef.current.filter(
+              marker => marker.options.establishmentName !== name
+            );
+          }
+          
+          // Update establishments state
+          setEstablishments(prev => {
+            const newEstablishments = { ...prev };
+            delete newEstablishments[name];
+            return newEstablishments;
+          });
+
+          alert('Establishment deleted successfully');
+        } else {
+          throw new Error('Failed to delete establishment');
+        }
+      } catch (error) {
+        console.error('Error deleting establishment:', error);
+        alert('Failed to delete establishment');
+      }
+    }
+  };
+
+  // Add this function to handle establishment updates
+  const handleUpdateEstablishment = async () => {
+    try {
+      const response = await fetch(`http://localhost:5000/api/locations/${editingEstablishment.name}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          location: `${editingEstablishment.lat}, ${editingEstablishment.lng}`,
+          location_name: editingEstablishment.name,
+          type: editingEstablishment.type
+        })
+      });
+
+      if (response.ok) {
+        // Remove old marker
+        const markerToRemove = establishmentMarkersRef.current.find(
+          marker => marker.options.establishmentName === editingEstablishment.name
+        );
+        if (markerToRemove) {
+          mapRef.current.removeLayer(markerToRemove);
+        }
+
+        // Fetch updated establishments
+        await fetchEstablishments();
+        setShowEditModal(false);
+        setEditingEstablishment(null);
+        alert('Establishment updated successfully');
+      } else {
+        throw new Error('Failed to update establishment');
+      }
+    } catch (error) {
+      console.error('Error updating establishment:', error);
+      alert('Failed to update establishment');
+    }
+  };
+
+  // Helper function to determine establishment type from icon URL
+  const getEstablishmentType = (iconUrl) => {
+    if (iconUrl === Foods) return 'food';
+    if (iconUrl === Market) return 'market';
+    if (iconUrl === School) return 'school';
+    if (iconUrl === Shop) return 'shop';
+    return 'food'; // default
   };
 
   return (
@@ -975,6 +1076,109 @@ const Map = () => {
         </div>
         {showEstablishmentModal && (
           <div className="map-modal-backdrop"></div>
+        )}
+
+        {/* Edit Establishment Modal */}
+        {showEditModal && (
+          <>
+            <div className="map-modal show">
+              <div className="map-modal-dialog">
+                <div className="map-modal-content">
+                  <div className="map-modal-header">
+                    <h5 className="map-modal-title">
+                      <i className="bi bi-pencil-square me-2"></i>
+                      Edit Establishment
+                    </h5>
+                    <button 
+                      type="button" 
+                      className="map-modal-close"
+                      onClick={() => {
+                        setShowEditModal(false);
+                        setEditingEstablishment(null);
+                      }}
+                    >
+                      <i className="bi bi-x-lg"></i>
+                    </button>
+                  </div>
+                  <div className="map-modal-body">
+                    <div className="establishment-form">
+                      <div className="form-floating mb-3">
+                        <input 
+                          type="text"
+                          className="form-control"
+                          id="editEstablishmentName"
+                          placeholder="Enter establishment name"
+                          value={editingEstablishment?.name || ''}
+                          onChange={(e) => setEditingEstablishment(prev => ({
+                            ...prev,
+                            name: e.target.value
+                          }))}
+                        />
+                        <label htmlFor="editEstablishmentName">Establishment Name</label>
+                      </div>
+
+                      <div className="establishment-type-selector mb-3">
+                        <label className="form-label">Type of Establishment</label>
+                        <div className="type-options">
+                          {[
+                            { value: 'food', icon: 'bi-cup-hot', label: 'Food' },
+                            { value: 'market', icon: 'bi-shop', label: 'Market' },
+                            { value: 'school', icon: 'bi-book', label: 'School' },
+                            { value: 'shop', icon: 'bi-bag', label: 'Shop' }
+                          ].map(type => (
+                            <div 
+                              key={type.value}
+                              className={`type-option ${editingEstablishment?.type === type.value ? 'selected' : ''}`}
+                              onClick={() => setEditingEstablishment(prev => ({
+                                ...prev,
+                                type: type.value
+                              }))}
+                            >
+                              <i className={`bi ${type.icon}`}></i>
+                              <span>{type.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="form-floating mb-3">
+                        <input 
+                          type="text"
+                          className="form-control"
+                          id="editCoordinates"
+                          placeholder="Enter coordinates"
+                          value={`${editingEstablishment?.lat || ''}, ${editingEstablishment?.lng || ''}`}
+                          onChange={(e) => handleCoordinateInput(e)}
+                        />
+                        <label htmlFor="editCoordinates">Coordinates (latitude, longitude)</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="map-modal-footer">
+                    <button 
+                      type="button" 
+                      className="btn btn-outline-secondary"
+                      onClick={() => {
+                        setShowEditModal(false);
+                        setEditingEstablishment(null);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      type="button" 
+                      className="btn btn-primary"
+                      onClick={handleUpdateEstablishment}
+                    >
+                      <i className="bi bi-check-circle me-1"></i>
+                      Save Changes
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="map-modal-backdrop"></div>
+          </>
         )}
       </div>
     </div>
