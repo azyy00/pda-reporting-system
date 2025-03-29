@@ -23,22 +23,9 @@ const Reporting = ({ onLogout }) => {
     const [isSubmit, setIsSubmit] = useState(false);
     const [file, setFile] = useState(null); // Define file state
     const [reports, setReports] = useState([]); // State to manage the list of reports
+    const [addressToLocation, setAddressToLocation] = useState({});
 
     const navigate = useNavigate(); // Initialize useNavigate
-
-    const addressToLocation = {
-        "Isang Cusina": { lat: 13.700180417677439, lng: 123.48794953736363 },
-        "Jollibee": { lat: 13.698309, lng: 123.489842 },
-        "Paborito": { lat: 13.6998, lng: 123.4901 },
-        "Macdo": { lat: 13.6967, lng: 123.4865 },
-        "Graceland": { lat: 13.6981, lng: 123.4908 },
-        "101": { lat: 13.6968, lng: 123.4903 },
-        "LCC": { lat: 13.6981, lng: 123.4889 },
-        "GCC": { lat: 13.69918264245446, lng: 123.48871985313026 },
-        "Prime 1": { lat: 13.69814519585813, lng: 123.48964060036022 },
-        "Central Elemetary School": { lat: 13.6960, lng: 123.4871 },
-        "Partido State University": { lat: 13.6974, lng: 123.4823 },
-    };
 
     useEffect(() => {
         // Fetch reports from the database
@@ -57,6 +44,24 @@ const Reporting = ({ onLogout }) => {
         };
 
         fetchReports();
+    }, []);
+
+    useEffect(() => {
+        const fetchLocations = async () => {
+            try {
+                const response = await fetch('http://localhost:5000/api/locations');
+                if (response.ok) {
+                    const data = await response.json();
+                    setAddressToLocation(data);
+                } else {
+                    console.error('Failed to fetch locations');
+                }
+            } catch (error) {
+                console.error('Error fetching locations:', error);
+            }
+        };
+
+        fetchLocations();
     }, []);
 
     const handleRadioChange = (e) => {

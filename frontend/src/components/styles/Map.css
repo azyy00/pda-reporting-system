@@ -4,10 +4,9 @@
     width: 100%;
 }
 
-/* Report Popup Styles */
+/* Report Popup Styles with HCI improvements */
 .report-popup-container {
     background: white;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
     border-radius: 12px;
     overflow: hidden;
     max-width: 320px;
@@ -15,111 +14,122 @@
 }
 
 .report-popup-header {
-    background: linear-gradient(45deg, #0d6efd 0%, #0a58ca 100%);
-    padding: 15px;
+    background: #0d6efd;
+    padding: 1rem;
     color: white;
     text-align: center;
+}
+
+.report-popup-header h5 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: normal;
 }
 
 .report-image-wrapper {
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
-    margin: 15px;  /* Changed from -30px to positive margin */
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    height: 140px;
+    margin: 0.5rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .report-image-wrapper img {
     width: 100%;
-    height: 150px;  /* Reduced height */
+    height: 100%;
     object-fit: cover;
-    transition: transform 0.3s ease;
-}
-
-.report-image-wrapper:hover img {
-    transform: scale(1.05);
 }
 
 .report-popup-content {
-    padding: 20px;
+    padding: 0.5rem;
 }
 
+.status-date-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #eef2f7;
+}
+
+/* Status badge styles - clean without any animations */
+.status-badges {
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 13px;
+    color: white;
+}
+
+.status-badges.pending {
+    background: #ffc107;
+    color: #000;
+}
+
+.status-badges.in-progress {
+    background: #2d7cf3;
+    color: white;
+}
+
+.status-badges.completed {
+    background: #198754;
+    color: white;
+}
+
+.date-text {
+    color: #666;
+    font-size: 13px;
+}
+
+/* Updated Info Block Styles */
 .report-info-block {
-    padding: 10px;
-    border-radius: 8px;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
     background: #f8f9fa;
-    margin-bottom: 10px;
-    transition: background-color 0.3s ease;
-}
-
-.report-description-block {
-    background: #f8f9fa;
-    border-radius: 8px;
-    padding: 12px;
-    margin-top: 15px;
-    font-size: 0.9rem;
+    border-radius: 0.5rem;
 }
 
 .report-field-label {
-    font-weight: 600;
     color: #0d6efd;
-    min-width: 80px;
+    min-width: 90px;
     display: inline-block;
+    font-size: 14px;
 }
 
-.report-status-badge {
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
+.report-info-block .fw-bold {
+    color: #212529;
+    margin-left: 0.5rem;
 }
 
-.plumber-info {
-    background: #e3f2fd;
-    color: #0d6efd;
-    padding: 8px 12px;
-    border-radius: 6px;
-    margin-bottom: 15px;
-    font-size: 0.9rem;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+.report-info-block .small {
+    font-size: 13px;
 }
 
-.plumber-info.completed {
-    background: #e8f5e9;
-    color: #2e7d32;
-}
-
-.plumber-info i {
-    font-size: 1.1rem;
-}
-
-.completion-details {
-    border-top: 1px solid #dee2e6;
-    padding-top: 15px;
-    margin-top: 15px;
-}
-
-.completion-info-block {
+.report-description-block {
+    padding: 0.5rem;
     background: #f8f9fa;
-    padding: 12px;
-    border-radius: 6px;
-    font-size: 0.9rem;
+    border-radius: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 14px;
 }
 
-.completion-info-block strong {
-    color: #495057;
+/* Added styles for field alignment */
+.report-field {
+    display: flex;
+    align-items: baseline;
 }
 
-/* Leaflet Popup Overrides */
+.field-value {
+    margin-left: 0.5rem;
+}
+
+/* Leaflet popup overrides */
 .leaflet-popup-content-wrapper {
     padding: 0;
     overflow: hidden;
     border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.15);
 }
 
 .leaflet-popup-content {
@@ -128,7 +138,7 @@
 }
 
 .leaflet-popup-tip-container {
-    margin-top: -1px;
+    display: none;
 }
 
 /* Updated Map Modal Styles */
@@ -282,4 +292,33 @@
 .map-modal .map-modal-dialog {
   transform: translate(0, -50px) scale(0.95);
   opacity: 0;
+}
+
+/* Custom Icon Styles */
+.custom-icon {
+  background: none;
+}
+
+.icon-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+}
+
+.establishment-icon {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.icon-label {
+  background: rgba(255, 255, 255, 0.9);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  white-space: nowrap;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: #333;
 }

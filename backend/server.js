@@ -564,11 +564,23 @@ app.post('/api/locations', async (req, res) => {
 app.get('/api/locations', async (req, res) => {
     try {
         const [rows] = await pool.query('SELECT * FROM location');
-        res.status(200).json(rows);
+        
+        // Transform the data into the format needed by the frontend
+        const locationMap = {};
+        rows.forEach(loc => {
+            const [lat, lng] = loc.location.split(',').map(coord => parseFloat(coord.trim()));
+            locationMap[loc.location_name] = { 
+                lat, 
+                lng,
+                type: loc.type // Include the type in the response
+            };
+        });
+
+        res.status(200).json(locationMap);
     } catch (error) {
-        console.error('Error fetching establishments:', error);
+        console.error('Error fetching locations:', error);
         res.status(500).json({ 
-            message: 'Failed to fetch establishments',
+            message: 'Failed to fetch locations',
             error: error.message 
         });
     }
