@@ -355,62 +355,6 @@
     }
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-    .ar-container {
-        background: linear-gradient(to bottom, #1a1a1a, #242424);
-    }
-
-    .ar-header, .ar-card {
-        background: #2d2d2d;
-        border-color: rgba(255,255,255,0.05);
-    }
-
-    .ar-header h1 {
-        color: #fff;
-    }
-
-    .ar-client-info h2 {
-        color: #fff;
-    }
-
-    .ar-info-row {
-        color: #adb5bd;
-    }
-
-    .ar-info-row:hover {
-        color: #fff;
-    }
-
-    .ar-empty h2 {
-        color: #fff;
-    }
-
-    .ar-empty p {
-        color: #adb5bd;
-    }
-
-    .ar-contact-chip {
-        background: rgba(13, 110, 253, 0.1);
-    }
-
-    .ar-description {
-        color: #adb5bd;
-    }
-
-    .ar-date {
-        color: #adb5bd;
-    }
-
-    .ar-label {
-        color: #adb5bd;
-    }
-
-    .ar-value {
-        color: #fff;
-    }
-}
-
 /* Accessibility */
 @media (prefers-reduced-motion: reduce) {
     .ar-card,
@@ -761,41 +705,6 @@
     }
 }
 
-/* Dark Mode Support for Modal */
-@media (prefers-color-scheme: dark) {
-    .modal-content {
-        background-color: #242424 !important;
-    }
-
-    .modal-header {
-        border-bottom-color: #333 !important;
-    }
-
-    .modal-footer {
-        border-top-color: #333 !important;
-    }
-
-    .ar-modal-section {
-        border-bottom-color: #333 !important;
-    }
-
-    .modal-header .modal-title {
-        color: #fff !important;
-    }
-
-    .ar-modal-section h6 {
-        color: #adb5bd !important;
-    }
-
-    .ar-modal-description {
-        color: #adb5bd !important;
-    }
-
-    .btn-close {
-        filter: invert(1) grayscale(100%) brightness(200%) !important;
-    }
-}
-
 /* TikTok-style Modal Overrides */
 .ar-tiktok-modal .modal-dialog {
     margin: 0 !important;
@@ -947,29 +856,6 @@
     letter-spacing: 0.5px;
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-    .ar-form-group label {
-        color: #adb5bd;
-    }
-    
-    .ar-time-input,
-    .ar-date-input {
-        background: #2d2d2d;
-        border-color: #444;
-        color: #fff;
-    }
-    
-    .ar-file-upload {
-        background: #2d2d2d;
-        border-color: #444;
-    }
-    
-    .ar-upload-placeholder {
-        color: #adb5bd;
-    }
-}
-
 /* Small screens */
 @media (max-width: 480px) {
     .ar-grid {
@@ -1066,21 +952,6 @@
 .ar-btn-location {
     width: 80% !important;
     height: 40px !important;
-}
-
-/* Dark mode adjustments */
-@media (prefers-color-scheme: dark) {
-    .ar-modal-label {
-        color: #adb5bd;
-    }
-    .ar-modal-value,
-    .ar-modal-description p {
-        color: #fff;
-    }
-    .ar-modal-description,
-    .ar-modal-image-section {
-        border-color: #333;
-    }
 }
 
 /* Small screen adjustments */

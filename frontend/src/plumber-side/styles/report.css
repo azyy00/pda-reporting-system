@@ -339,27 +339,6 @@
     }
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-    .plumber-reports-container {
-        background-color: #1a1b1e;
-    }
-
-    .plumber-report-card {
-        background: #25262b;
-        border-color: #2c2d32;
-    }
-
-    .plumber-reports-header h1 {
-        color: #e9ecef;
-    }
-
-    .plumber-report-count {
-        background: #2c2d32;
-        color: #e9ecef;
-    }
-}
-
 .client-info {
     display: flex;
     gap: 1rem;
