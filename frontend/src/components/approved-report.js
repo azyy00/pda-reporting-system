@@ -114,6 +114,15 @@ const ApprovedReports = () => {
             });
     };
 
+    const highlightText = (text, searchTerm) => {
+        if (!searchTerm) return text;
+        const parts = String(text).split(new RegExp(`(${searchTerm})`, 'gi'));
+        return parts.map((part, index) => 
+            part.toLowerCase() === searchTerm.toLowerCase() ? 
+                <span key={index} className="highlight">{part}</span> : part
+        );
+    };
+
     if (loading) {
         return (
             <div className="loading-container">
@@ -145,25 +154,29 @@ const ApprovedReports = () => {
                             Approved Reports
                         </h2>
                         <div className="header-controls d-flex align-items-center gap-3">
-                            <div className="search-container">
-                                <div className="input-group">
-                                    <span className="input-group-text">
-                                        <i className="bi bi-search"></i>
-                                    </span>
-                                    <input
-                                        type="text"
-                                        className="form-control"
-                                        placeholder="Search reports..."
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                    />
-                                    {searchTerm && (
-                                        <span className="input-group-text clear-search" onClick={() => setSearchTerm('')}>
-                                            <i className="bi bi-x-circle-fill"></i>
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
+                            <form className="d-flex" role="search" onSubmit={(e) => {
+                                e.preventDefault();
+                            }}>
+                                <input
+                                    className="form-control me-2"
+                                    type="search"
+                                    placeholder="Search by client name, address, service, or any other field..."
+                                    aria-label="Search reports"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    style={{ minWidth: "400px" }}
+                                />
+                                <button 
+                                    className="btn" 
+                                    type="submit" 
+                                    style={{ 
+                                        border: 'none',
+                                        padding: '12px'  // Reduced padding
+                                    }}
+                                >
+                                    <i className="bi bi-search text-primary"></i>
+                                </button>
+                            </form>
                             <button 
                                 className="btn btn-primary refresh-button"
                                 onClick={handleRefresh}
@@ -218,12 +231,12 @@ const ApprovedReports = () => {
                         <tbody>
                             {sortedReports.map((report, index) => (
                                 <tr key={index} className="align-middle">
-                                    <td>{report.client_name}</td>
-                                    <td>{report.address}</td>
-                                    <td>{report.contact_no}</td>
+                                    <td>{highlightText(report.client_name, searchTerm)}</td>
+                                    <td>{highlightText(report.address, searchTerm)}</td>
+                                    <td>{highlightText(report.contact_no, searchTerm)}</td>
                                     <td>{new Date(report.date).toLocaleDateString()}</td>
-                                    <td>{report.service_description}</td>
-                                    <td>{report.nature_of_service}</td>
+                                    <td>{highlightText(report.service_description, searchTerm)}</td>
+                                    <td>{highlightText(report.nature_of_service, searchTerm)}</td>
                                     <td>
                                         {report.proof && (
                                             <img 

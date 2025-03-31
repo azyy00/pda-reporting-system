@@ -370,6 +370,30 @@ const PlumberMap = () => {
         }
     };
 
+    // Add the text marker function
+    const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
+      L.marker([lat, lng], {
+        icon: L.divIcon({
+          className: 'text-marker',
+          html: `
+            <div style="
+              font-size: ${fontSize};
+              font-weight: bold;
+              color: ${color};
+              background-color: ${backgroundColor};
+              padding: ${padding};
+              border-radius: ${borderRadius};
+              transform: rotate(${rotation}deg);
+              white-space: nowrap;
+            ">
+              ${text}
+            </div>
+          `,
+          iconSize: [100, 30],
+        }),
+      }).addTo(mapRef.current);
+    };
+
     useEffect(() => {
         const initializeMap = async () => {
             try {
@@ -441,6 +465,25 @@ const PlumberMap = () => {
                         const path = dijkstra(graph, startNode, endNode);
                         drawPath(path);
                     }
+
+                    // Add text markers after map initialization
+                    addTextMarker(13.6989, 123.4856, 'Belen', -5, '13px', '#9F8383');
+                    addTextMarker(13.6994, 123.4876, 'Belen', -20, '13px', '#9F8383');
+                    addTextMarker(13.6990, 123.4819, 'Belen', 16, '13px', '#9F8383');
+                    addTextMarker(13.6995, 123.4882, 'Burgos', -98, '10px', '#9F8383');
+                    addTextMarker(13.6985, 123.4882, 'Burgos', -90, '10px', '#9F8383');
+                    addTextMarker(13.6974, 123.4848, 'Panday', -8, '13px', '#9F8383');
+                    addTextMarker(13.6978, 123.4875, 'Panday', -2, '13px', '#9F8383');
+                    addTextMarker(13.6978892611838, 123.49112321655518, 'Panday', -2, '12px', '#9F8383');
+                    addTextMarker(13.6966, 123.4848, 'San Juan Bautista(Pob)', -10, '10px', '#9F8383');
+                    addTextMarker(13.69689, 123.4877, 'San Juan Bautista (Pob)', -1, '10px', '#9F8383');
+                    addTextMarker(13.6969, 123.4898, 'San Juan Evangelista (Pob)', -1, '10px', '#9F8383');
+                    addTextMarker(13.6949, 123.4837, 'Mabini', -100, '13px', '#9F8383');
+                    addTextMarker(13.6993, 123.4896, 'La purisima', -6, '10px', '#9F8383');
+                    addTextMarker(13.6995, 123.4910, 'La purisima', -6, '10px', '#9F8383');
+                    addTextMarker(13.6997, 123.4928, 'La purisima', -6, '10px', '#9F8383');
+                    addTextMarker(13.69875, 123.4907, 'San Isidro', -1, '12px', '#9F8383');
+                    addTextMarker(13.6988, 123.4935, 'San Isidro', -1, '12px', '#9F8383');
                 }
 
                 setIsLoading(false);
