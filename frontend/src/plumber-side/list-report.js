@@ -56,7 +56,9 @@ const ListReport = () => {
                         contact_no: report['contact no.'],
                         service: report['nature of service'],
                         proof: report.proof,
-                        date: report.date
+                        date: report.date,
+                        status: report.status,
+                        service_description: report.service_description || report.description
                     }
                 }
             });

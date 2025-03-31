@@ -41,20 +41,27 @@ const AcceptedReport = () => {
     }, []);
 
     const handleViewLocation = (report) => {
-        navigate('/map', {
-            state: {
-                location: report.location,
-                reportId: report.id,
-                reportDetails: {
-                    client_name: report.client_name,
-                    address: report.address,
-                    contact_no: report['contact no.'],
-                    service: report['nature of service'],
-                    proof: report.proof,
-                    date: report.date
+        if (report.location) {
+            navigate('/map', {
+                state: {
+                    location: report.location,
+                    reportId: report.id,
+                    reportDetails: {
+                        client_name: report.client_name,
+                        address: report.address,
+                        contact_no: report['contact no.'],
+                        service: report['nature of service'],
+                        proof: report.proof,
+                        date: report.date,
+                        status: 'working',
+                        service_description: report.service_description,
+                        description: report.description
+                    }
                 }
-            }
-        });
+            });
+        } else {
+            alert('Location information not available');
+        }
     };
 
 /* eslint-disable no-unused-vars */

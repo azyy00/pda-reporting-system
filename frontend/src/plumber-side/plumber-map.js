@@ -164,6 +164,83 @@ function dijkstra(graph, start, end) {
   return path;
 }
 
+const createPlumberPopupContent = (details) => {
+    try {
+        console.log('Report Details:', details); // Debug log to see what data we're receiving
+        
+        return `
+            <div class="plumber-report-popup">
+                <div class="plumber-popup-header">
+                    <h5>Report Details</h5>
+                </div>
+
+                ${details.proof ? `
+                    <div class="plumber-image-wrapper">
+                        <img
+                            src="${details.proof.startsWith('data:') ? details.proof : `data:image/jpeg;base64,${details.proof}`}"
+                            alt="Report Image"
+                            onerror="this.parentElement.style.display='none'"
+                            style="max-width: 100%; height: auto;"
+                        />
+                    </div>
+                ` : ''}
+
+                <div class="plumber-popup-content">
+                    <div class="plumber-status-row">
+                        <span class="plumber-status-badge ${details.status === 'working' ? 'in-progress' : details.status}">
+                            ${details.status === 'working' ? 'In Progress' : (details.status || 'N/A')}
+                        </span>
+                        <span class="plumber-date-text">
+                            Date: ${details.date ? new Date(details.date).toLocaleDateString() : 'N/A'}
+                        </span>
+                    </div>
+
+                    <div class="plumber-info-block">
+                        <div class="mb-1">
+                            <span class="plumber-field-label">Name:</span> 
+                            <span class="fw-bold">${details.client_name || 'N/A'}</span>
+                        </div>
+                        <div class="small text-muted">
+                            <span class="plumber-field-label">Contact:</span> 
+                            ${details.contact_no || details['contact no.'] || 'N/A'}
+                        </div>
+                    </div>
+
+                    <div class="plumber-info-block">
+                        <div class="mb-1">
+                            <span class="plumber-field-label">Address:</span> 
+                            ${details.address || 'N/A'}
+                        </div>
+                        <div>
+                            <span class="plumber-field-label">Service:</span> 
+                            ${details['nature of service'] || details.service || 'N/A'}
+                        </div>
+                    </div>
+
+                    <div class="plumber-description-block">
+                        <span class="plumber-field-label">Details:</span> 
+                        ${details.service_description || details.description || 'No details provided'}
+                    </div>
+                </div>
+            </div>
+        `;
+    } catch (error) {
+        console.error('Error creating popup content:', error);
+        return `
+            <div class="plumber-report-popup">
+                <div class="plumber-popup-header">
+                    <h5>Error Loading Report</h5>
+                </div>
+                <div class="plumber-popup-content">
+                    <div class="plumber-info-block">
+                        <p>There was an error loading the report details. Please try again later.</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+};
+
 const PlumberMap = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -348,63 +425,7 @@ const PlumberMap = () => {
                         // Add popup if we have report details
                         if (locationState.state.reportDetails) {
                             const details = locationState.state.reportDetails;
-                            const popupContent = `
-                                <div class="pr-popup">
-                                    <div class="pr-status-badge">${details.status}</div>
-                                    ${details.proof ? `
-                                        <div class="pr-image-container">
-                                            <img 
-                                                src="${details.proof.startsWith('data:') ? details.proof : `data:image/jpeg;base64,${details.proof}`}"
-                                                class="pr-image"
-                                                alt="Report proof"
-                                                onerror="this.onerror=null;this.src='fallback-image.jpg';"
-                                            />
-                                        </div>
-                                    ` : ''}
-                                    <div class="pr-content">
-                                        <div class="pr-header">
-                                            <div class="pr-date">
-                                                <i class="bi bi-calendar3"></i>
-                                                ${new Date(details.date).toLocaleDateString()}
-                                            </div>
-                                            <h3 class="pr-title">${details.client_name}</h3>
-                                            <div class="pr-service-type">
-                                                <i class="bi bi-tools"></i>
-                                                ${details.service}
-                                            </div>
-                                        </div>
-
-                                        <div class="pr-info-grid">
-                                            <div class="pr-info-row">
-                                                <div class="pr-info-item">
-                                                    <span class="pr-label">Contact</span>
-                                                    <span class="pr-value">
-                                                        <i class="bi bi-telephone me-1"></i>
-                                                        ${details.contact_no}
-                                                    </span>
-                                                </div>
-                                                <div class="pr-info-item">
-                                                    <span class="pr-label">Address</span>
-                                                    <span class="pr-value">
-                                                        <i class="bi bi-geo-alt me-1"></i>
-                                                        ${details.address}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div class="pr-info-item">
-                                                <span class="pr-label">Service</span>
-                                                <span class="pr-value">${details['nature of service']}</span>
-                                            </div>
-
-                                            <div class="pr-description">
-                                                <span class="pr-label">Details</span>
-                                                <p class="pr-value">${details.service_description || 'No details provided'}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
+                            const popupContent = createPlumberPopupContent(details);
 
                             workMarker.bindPopup(popupContent, {
                                 maxWidth: 300,

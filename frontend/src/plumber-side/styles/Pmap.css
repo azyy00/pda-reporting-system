@@ -565,3 +565,124 @@
     line-height: 1.5;
     color: #495057;
 }
+
+/* Plumber Report Popup Styles */
+.plumber-report-popup {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    max-width: 320px;
+    width: 100%;
+}
+
+.plumber-popup-header {
+    background: #0d6efd;
+    padding: 1rem;
+    color: white;
+    text-align: center;
+}
+
+.plumber-popup-header h5 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: normal;
+}
+
+.plumber-image-wrapper {
+    position: relative;
+    overflow: hidden;
+    height: 140px;
+    margin: 0.5rem;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.plumber-image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.plumber-popup-content {
+    padding: 0.5rem;
+}
+
+.plumber-status-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.plumber-status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 13px;
+    color: white;
+}
+
+.plumber-status-badge.pending {
+    background: #ffc107;
+    color: #000;
+}
+
+.plumber-status-badge.working {
+    background: #2d7cf3;
+    color: white;
+}
+
+.plumber-status-badge.completed {
+    background: #198754;
+    color: white;
+}
+
+.plumber-status-badge.in-progress {
+    background: #2d7cf3;
+    color: white;
+}
+
+.plumber-date-text {
+    color: #666;
+    font-size: 13px;
+}
+
+.plumber-info-block {
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+}
+
+.plumber-field-label {
+    color: #0d6efd;
+    min-width: 90px;
+    display: inline-block;
+    font-size: 14px;
+}
+
+.plumber-description-block {
+    padding: 0.5rem;
+    background: #f8f9fa;
+    border-radius: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 14px;
+}
+
+/* Leaflet popup overrides for plumber side */
+.leaflet-popup-content-wrapper {
+    padding: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+}
+
+.leaflet-popup-content {
+    margin: 0;
+    width: 320px !important;
+}
+
+.leaflet-popup-tip-container {
+    display: none;
+}
