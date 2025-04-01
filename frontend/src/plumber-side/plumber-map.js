@@ -11,79 +11,90 @@ import School from '../assets/school.png';
 import Shop from '../assets/shop.png'; 
 
 const graph = {
-    "A1": { "A2": 1, "A3": 1 },
-    "A2": { "B1": 1, "A1": 1, "A4": 1 },
-    "A3": { "A1": 1, "B2": 1, "A7": 1, "B10": 1 },
-    "A4": { "A2": 1, "A5": 1, "B6": 1 },
-    "A5": { "A4": 1, "A6": 1, "A8": 1, "A10": 1 },
-    "A6": { "A5": 1, "A7": 1 },
-    "A7": { "A3": 1, "A8": 1, "A6": 1, "C4": 1 },
-    "A8": { "A7": 1, "A9": 1, "A5": 1, "C5": 1 },
-    "A9": { "A8": 1, "A10": 1, "D1": 1, "C9": 1 },
-    "A10": { "A9": 1, "B6": 1, "A5": 1, "D4": 1 },
-    "B1": { "B3": 1, "A2": 1, "B2": 1},
-    "B2": { "B1": 1, "A3": 1, "C2": 1 },
-    "B3": { "B5": 1, "B4": 1, "B1": 1 },
-    "B4": { "B3": 1, "E2": 1, "B6": 1, "B7": 1 },
-    "B5": { "F10": 1, "B3": 1 },
-    "B6": { "B4": 1, "A4": 1, "A10": 1, "B8": 1 },
-    "B7": { "B9": 1, "B4": 1, "B8": 1 },
-    "B8": { "B7": 1, "B6": 1, "D4": 1, "D7": 1 },
-    "B9": { "G1": 1, "B7": 1 },
-    "B10": { "A3": 1, "C4": 1, "C1": 1 },
-    "C1": { "C2": 1, "C3": 1, "B10": 1 },
-    "C2": { "B2": 1, "C1": 1 },
-    "C3": { "C1": 1},
-    "C4": { "A7": 1, "B10": 1, "C6": 1, "C5": 1 },
-    "C5": { "C4": 1, "A8": 1, "C7": 1, "C9": 1 },
-    "C6": { "C4": 1, "C7": 1 },
-    "C7": { "C5": 1, "C6": 1, "C8": 1 },
-    "C8": { "C7": 1, "H1": 1 },
-    "C9": { "C5": 1, "C10": 1, "A9": 1 },
-    "C10":{ "C9": 1, "D1": 1, "D3": 1 },
-    "D1": { "C10": 1, "A9": 1, "D2": 1, "D4": 1 },
-    "D2": { "D5": 1, "D1": 1, "D3": 1 },
-    "D3": { "C10": 1, "D2": 1, "G10": 1 },
-    "D4": { "A10": 1, "B8": 1, "D5": 1, "D1": 1 },
-    "D5": { "D4": 1, "D6": 1, "D2": 1 },
-    "D6": { "D5": 1, "D7": 1 },
-    "D7": { "D6": 1, "D8": 1, "B8": 1 },
-    "D8": { "D7": 1, "D9": 1, "G4": 1 },
-    "D9": { "D8": 1, "D10": 1, "G3": 1 },
-    "D10": { "D9": 1, "E1": 1 },
-    "E1": { "D10": 1, "E2": 1, "G1": 1, "F3": 1 },
-    "E2": { "F9": 1, "E1": 1, "B4": 1 },
-    "E3": { "F4": 1, "F10": 1, "F9": 1 },
-    "E4": { "E5": 1, "F5": 1, "E7": 1 },
-    "E5": { "E4": 1, "E6": 1 },
-    "E6": { "E5": 1, "E7": 1, "E8": 1 },
-    "E7": { "E4": 1, "E6": 1, "E9": 1 },
-    "E8": { "E6": 1, "E9": 1, "E10": 1 },
-    "E9": { "E7": 1, "E8": 1, "F1": 1 },
-    "E10": { "E8": 1, "F1": 1, "F2": 1 },
-    "F1": { "E10": 1, "E9": 1, "F3": 1 },
-    "F2": { "E10": 1, "F3": 1 },
-    "F3": { "F2": 1, "F1": 1, "E1": 1 },
-    "F4": { "F5": 1, "E3": 1, "F7": 1 },
-    "F5": { "E4": 1, "F4": 1, "F6": 1 },
-    "F6": { "F5": 1, "F7": 1, "F8": 1 },
-    "F7": { "F4": 1, "F6": 1 },
-    "F8": { "F6": 1, "F9": 1 },
-    "F9": { "F8": 1, "E2": 1, "E3": 1 },
-    "F10": { "E3": 1, "B5": 1 },
-    "G1": { "E1": 1, "B9": 1, "G2": 1 },
-    "G2": { "G1": 1 },
-    "G3": { "D9": 1 },
-    "G4": { "D8": 1, "G5": 1 },
-    "G5": { "G4": 1, "G6": 1 },
-    "G6": { "G5": 1, "G7": 1 },
-    "G7": { "G6": 1, "G8": 1 },
-    "G8": { "G7": 1, "G9": 1 },
-    "G9": { "G8": 1, "G10": 1 },
-    "G10": { "D3": 1, "G9": 1 },
-    "H1": { "C8": 1, "G10": 1 }
-    
-  };
+  "A1": { "A2": null, "A3": null, "GCC": null },
+  "A2": { "B1": null, "A1": null, "A4": null },
+  "A3": { "A1": null, "Paborito": null, "A7": null, "B10": null },
+  "A4": { "A2": null, "A5": null, "B6": null },
+  "A5": { "A4": null, "A6": null, "7/11": null, "LCC": null },
+  "A6": { "A5": null, "A7": null },
+  "A7": { "A3": null, "A8": null, "A6": null, "C4": null },
+  "A8": { "A7": null, "A9": null, "jolibee": null, "Grace": null },
+  "Grace": { "A8": null, "Doña": null },
+  "Doña": { "Grace": null, "C5": null },
+  "GCC": { "A1": null, "Paborito": null },
+  "A9": { "A8": null, "Prime 1": null, "Solid Metal": null, "C9": null },
+  "A10": { "Prime 1": null, "B6": null, "LCC": null, "D4": null },
+  "Prime 1": { "A9": null, "A10": null },
+  "B1": { "Isang Cusina": null, "B3": null, "A2": null, "B2": null },
+  "Isang Cusina": { "B1": null },
+  "LCC": { "A5": null, "A10": null },
+  "jolibee": { "A8": null, "7/11": null },
+  "7/11": { "jolibee": null, "A5": null },
+  "B2": { "B1": null, "Paborito": null, "C2": null },
+  "Paborito": { "B2": null, "A3": null },
+  "B3": { "B5": null, "St Paul": null, "B1": null },
+  "St Paul": { "B3": null, "B4": null },
+  "B4": { "St Paul": null, "E2": null, "B6": null, "B7": null },
+  "B5": { "F10": null, "B3": null },
+  "B6": { "B4": null, "A4": null, "A10": null, "B8": null },
+  "B7": { "B9": null, "B4": null, "Central": null },
+  "B8": { "Central": null, "B6": null, "D4": null, "D7": null },
+  "Central": { "B8": null, "B7": null },
+  "B9": { "G1": null, "B7": null },
+  "B10": { "A3": null, "C4": null, "C1": null },
+  "C1": { "C2": null, "C3": null, "B10": null },
+  "C2": { "B2": null, "C1": null },
+  "C3": { "C1": null },
+  "C4": { "A7": null, "B10": null, "C6": null, "C5": null },
+  "C5": { "C4": null, "Doña": null, "C7": null, "C9": null },
+  "C6": { "C4": null, "C7": null },
+  "C7": { "C5": null, "C6": null, "C8": null },
+  "C8": { "C7": null, "H1": null },
+  "C9": { "C5": null, "C10": null, "A9": null },
+  "C10": { "C9": null, "101": null, "D3": null },
+  "D1": { "101": null, "Solid Metal": null, "D2": null, "D4": null },
+  "Solid Metal": { "D1": null, "A9": null },
+  "101": { "D1": null, "C10": null },
+  "D2": { "D5": null, "D1": null, "D3": null },
+  "D3": { "C10": null, "D2": null, "G10": null },
+  "D4": { "A10": null, "B8": null, "Motortrade": null, "D1": null },
+  "D5": { "Motortrade": null, "D6": null, "D2": null },
+  "Motortrade": { "D5": null, "D4": null },
+  "D6": { "D5": null, "D7": null },
+  "D7": { "D6": null, "D8": null, "B8": null },
+  "D8": { "D7": null, "D9": null, "G4": null },
+  "D9": { "D8": null, "D10": null, "G3": null },
+  "D10": { "D9": null, "E1": null },
+  "E1": { "D10": null, "E2": null, "G1": null, "PSU": null },
+  "PSU": { "E1": null, "7-Eleven": null },
+  "7-Eleven": { "PSU": null, "F3": null },
+  "E2": { "F9": null, "E1": null, "B4": null },
+  "E3": { "F5": null, "F10": null, "F9": null },
+  "E4": { "E5": null, "F5": null, "E7": null },
+  "E5": { "E4": null, "E6": null },
+  "E6": { "E5": null, "E7": null, "E8": null },
+  "E7": { "E4": null, "E6": null, "E9": null },
+  "E8": { "E6": null, "E9": null, "E10": null },
+  "E9": { "E7": null, "E8": null, "F1": null },
+  "E10": { "E8": null, "F1": null, "F2": null },
+  "F1": { "E10": null, "E9": null, "F3": null },
+  "F2": { "E10": null, "F3": null },
+  "F3": { "F2": null, "F1": null, "7-Eleven": null },
+  "F5": { "E4": null, "E3": null },
+  "F9": { "E2": null, "E3": null },
+  "F10": { "E3": null, "B5": null },
+  "G1": { "E1": null, "B9": null, "G2": null },
+  "G2": { "G1": null },
+  "G3": { "D9": null },
+  "G4": { "D8": null, "G5": null },
+  "G5": { "G4": null, "G6": null },
+  "G6": { "G5": null, "G7": null },
+  "G7": { "G6": null, "G8": null },
+  "G8": { "G7": null, "G9": null },
+  "G9": { "G8": null, "G10": null },
+  "G10": { "D3": null, "G9": null },
+  "H1": { "C8": null }
+};
   
   const coordinates = {
     'A1': [13.699208, 123.488681], 'A2': [13.699149, 123.488221],
@@ -121,15 +132,46 @@ const graph = {
               'G5': [13.694223, 123.487709], 'G6': [13.693819, 123.487637],
               'G7': [13.692837, 123.487414], 'G8': [13.693722, 123.489786],
               'G9': [13.693317, 123.489903], 'G10': [13.693009, 123.489996],
-              'H1': [13.697165, 123.495206]
+              'H1': [13.697165, 123.495206], 
+              'Doña': [13.69817974029666, 123.49166487977112],
+            'Grace': [13.698202744971873, 123.49085506336408],
+            'LCC': [13.698150796792255, 123.48902188498839],
+            'jolibee': [13.698268952008979, 123.48973535258801],
+            'Isang Cusina': [13.699867325966405, 123.48813303572474],
+            'Macdo': [13.696838185782298, 123.48649085735109],
+            'Solid Metal': [13.697788095385784, 123.49002555916495],
+            'Central': [13.69686180863905, 123.48773276231992],
+            'PSU': [13.696319555810275, 123.48313839665808],
+            '101': [13.696876356056952, 123.49032310435933],
+            'Paborito': [13.699819359892137, 123.48995062357689],
+            'St Paul': [13.698117851445376, 123.48691280872642],
+            'Prime 1': [13.697871461891504, 123.48962974417067],
+            'GCC': [13.69921252587411, 123.48872733544137],
+            '7/11': [13.698281317958433, 123.48945546424207],
+            'Motortrade': [13.696393698189283, 123.48910830744917]
     
   };
+
+// Add the distance calculation function
+const calculateDistance = (lat1, lng1, lat2, lng2) => {
+  const R = 6371; // Earth's radius in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLng/2) * Math.sin(dLng/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c;
+};
 
 function dijkstra(graph, start, end) {
   const distances = {};
   const previous = {};
   const unvisited = new Set();
+  const visited = new Set();
 
+  // Initialize distances
   for (let vertex in graph) {
     distances[vertex] = Infinity;
     previous[vertex] = null;
@@ -138,30 +180,53 @@ function dijkstra(graph, start, end) {
   distances[start] = 0;
 
   while (unvisited.size > 0) {
+    // Find vertex with minimum distance
     let current = Array.from(unvisited).reduce((min, vertex) => 
       distances[vertex] < distances[min] ? vertex : min
     );
 
     if (current === end) break;
+    if (distances[current] === Infinity) break;
+    
     unvisited.delete(current);
+    visited.add(current);
 
+    // Update distances to neighboring vertices using actual geographic distances
     for (let neighbor in graph[current]) {
-      let distance = distances[current] + graph[current][neighbor];
-      if (distance < distances[neighbor]) {
-        distances[neighbor] = distance;
-        previous[neighbor] = current;
+      if (!visited.has(neighbor)) {
+        const [lat1, lng1] = coordinates[current];
+        const [lat2, lng2] = coordinates[neighbor];
+        
+        // Calculate actual distance using Haversine formula
+        const distance = calculateDistance(lat1, lng1, lat2, lng2);
+        const totalDistance = distances[current] + distance;
+        
+        if (totalDistance < distances[neighbor]) {
+          distances[neighbor] = totalDistance;
+          previous[neighbor] = current;
+        }
       }
     }
   }
 
+  // Reconstruct path
   const path = [];
   let current = end;
+  
+  if (distances[end] === Infinity) {
+    console.error('No path found to destination');
+    return { path: [], distance: Infinity };
+  }
+
   while (current !== null) {
     path.unshift(current);
     current = previous[current];
   }
 
-  return path;
+  return {
+    path,
+    distance: distances[end]
+  };
 }
 
 const createPlumberPopupContent = (details) => {
@@ -261,54 +326,68 @@ const PlumberMap = () => {
       let nearestNode = null;
       let minDistance = Infinity;
   
+      console.log('Finding nearest node for coordinates:', lat, lng);
+  
       for (let nodeId in coordinates) {
         const [nodeLat, nodeLng] = coordinates[nodeId];
-        const distance = Math.sqrt(
-          Math.pow(lat - nodeLat, 2) + Math.pow(lng - nodeLng, 2)
-        );
+        // Use the Haversine formula for more accurate distance calculation
+        const distance = calculateDistance(lat, lng, nodeLat, nodeLng);
+        
         if (distance < minDistance) {
           minDistance = distance;
           nearestNode = nodeId;
         }
       }
+  
+      console.log('Nearest node found:', nearestNode, 'with distance:', minDistance, 'km');
       return nearestNode;
     };
 
     const drawPath = (path) => {
+      // Clear existing path and markers
       if (pathLayerRef.current) {
         mapRef.current.removeLayer(pathLayerRef.current);
       }
       if (markersLayerRef.current) {
         mapRef.current.removeLayer(markersLayerRef.current);
       }
-  
+      
+      // Create layers
       pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
       markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
-  
-      let totalDistance = 0;
-      const pathPoints = [];
-  
+      
+      // Draw path segments
       for (let i = 0; i < path.length - 1; i++) {
         const [lat1, lng1] = coordinates[path[i]];
         const [lat2, lng2] = coordinates[path[i + 1]];
-        
+
+        // Draw path segment with solid red line
         L.polyline([[lat1, lng1], [lat2, lng2]], {
           color: '#FF0000',
           weight: 4,
           opacity: 0.8,
           smoothFactor: 1
         }).addTo(pathLayerRef.current);
-  
-        const distance = mapRef.current.distance([lat1, lng1], [lat2, lng2]);
-        totalDistance += distance;
-        pathPoints.push(path[i]);
+
+        // Add node markers
+        L.circle([lat1, lng1], {
+          color: '#FF0000',
+          fillColor: '#FF0000',
+          fillOpacity: 0.7,
+          radius: 5
+        }).addTo(markersLayerRef.current);
       }
-      pathPoints.push(path[path.length - 1]);
-  
-      setPathInfo({
-        distance: (totalDistance / 1000).toFixed(2),
-        nodes: pathPoints
-      });
+
+      // Add final node marker
+      if (path.length > 0) {
+        const [lastLat, lastLng] = coordinates[path[path.length - 1]];
+        L.circle([lastLat, lastLng], {
+          color: '#FF0000',
+          fillColor: '#FF0000',
+          fillOpacity: 0.7,
+          radius: 5
+        }).addTo(markersLayerRef.current);
+      }
     };
 
     const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
@@ -462,8 +541,8 @@ const PlumberMap = () => {
 
                         const startNode = 'A1';
                         const endNode = findNearestNode(lat, lng);
-                        const path = dijkstra(graph, startNode, endNode);
-                        drawPath(path);
+                        const pathInfo = dijkstra(graph, startNode, endNode);
+                        drawPath(pathInfo.path);
                     }
 
                     // Add text markers after map initialization
@@ -483,7 +562,7 @@ const PlumberMap = () => {
                     addTextMarker(13.6995, 123.4910, 'La purisima', -6, '10px', '#9F8383');
                     addTextMarker(13.6997, 123.4928, 'La purisima', -6, '10px', '#9F8383');
                     addTextMarker(13.69875, 123.4907, 'San Isidro', -1, '12px', '#9F8383');
-                    addTextMarker(13.6988, 123.4935, 'San Isidro', -1, '12px', '#9F8383');
+                    addTextMarker(13.6988, 13.6935, 'San Isidro', -1, '12px', '#9F8383');
                 }
 
                 setIsLoading(false);
