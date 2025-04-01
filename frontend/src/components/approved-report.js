@@ -240,16 +240,43 @@ const ApprovedReports = () => {
                                     <td>
                                         {report.proof && (
                                             <img 
-                                                src={`data:image/jpeg;base64,${report.proof}`}
+                                                src={report.proof.startsWith('data:') ? report.proof : `data:image/jpeg;base64,${report.proof}`}
                                                 alt="Incident"
                                                 className="img-thumbnail"
                                                 style={{ maxWidth: '50px', cursor: 'pointer' }}
                                                 onClick={() => {
                                                     const newWindow = window.open();
                                                     newWindow.document.write(`
-                                                        <img src="data:image/jpeg;base64,${report.proof}" 
-                                                             style="max-width: 100%; height: auto;">
+                                                        <!DOCTYPE html>
+                                                        <html>
+                                                            <head>
+                                                                <title>Incident Image</title>
+                                                                <style>
+                                                                    body { 
+                                                                        margin: 0; 
+                                                                        display: flex; 
+                                                                        justify-content: center; 
+                                                                        align-items: center; 
+                                                                        min-height: 100vh; 
+                                                                        background: #000;
+                                                                    }
+                                                                    img { 
+                                                                        max-width: 95vw; 
+                                                                        max-height: 95vh; 
+                                                                        object-fit: contain;
+                                                                    }
+                                                                </style>
+                                                            </head>
+                                                            <body>
+                                                                <img src="${report.proof.startsWith('data:') ? report.proof : `data:image/jpeg;base64,${report.proof}`}" 
+                                                                     alt="Incident Image">
+                                                            </body>
+                                                        </html>
                                                     `);
+                                                }}
+                                                onError={(e) => {
+                                                    console.error('Error loading image:', e);
+                                                    e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%23ddd"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="%23555">Error</text></svg>';
                                                 }}
                                             />
                                         )}
@@ -264,7 +291,7 @@ const ApprovedReports = () => {
                                     <td>
                                         {report.accomplish_proof && (
                                             <img 
-                                                src={report.accomplish_proof}
+                                                src={report.accomplish_proof.startsWith('data:') ? report.accomplish_proof : `data:image/jpeg;base64,${report.accomplish_proof}`}
                                                 alt="Accomplish Proof"
                                                 className="img-thumbnail"
                                                 style={{ maxWidth: '50px', cursor: 'pointer' }}
@@ -292,10 +319,15 @@ const ApprovedReports = () => {
                                                                 </style>
                                                             </head>
                                                             <body>
-                                                                <img src="${report.accomplish_proof}" alt="Accomplish Proof">
+                                                                <img src="${report.accomplish_proof.startsWith('data:') ? report.accomplish_proof : `data:image/jpeg;base64,${report.accomplish_proof}`}" 
+                                                                     alt="Accomplish Proof">
                                                             </body>
                                                         </html>
                                                     `);
+                                                }}
+                                                onError={(e) => {
+                                                    console.error('Error loading image:', e);
+                                                    e.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%23ddd"/><text x="50%" y="50%" text-anchor="middle" dy=".3em" fill="%23555">Error</text></svg>';
                                                 }}
                                             />
                                         )}

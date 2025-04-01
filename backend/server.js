@@ -184,23 +184,36 @@ app.get('/api/reports/:id', async (req, res) => {
 // Update the approval endpoint to properly get plumber username
 app.post('/api/report/:id/approve', async (req, res) => {
     const { id } = req.params;
+    let connection;
     
     try {
-        await pool.query('START TRANSACTION');
+        // Get a connection from the pool
+        connection = await pool.getConnection();
+        
+        // Start transaction
+        await connection.beginTransaction();
 
         // Get the report data with plumber username
-        const [reportData] = await pool.query(`
+        const [reportData] = await connection.query(`
             SELECT r.*, 
                    p.username as plumber_username,
                    p.id as plumber_id
             FROM list_report r
             LEFT JOIN PDA p ON r.plumber_id = p.id
             WHERE r.id = ?`, [id]);
-            
-        const [accomplishedData] = await pool.query(
+
+        if (!reportData || reportData.length === 0) {
+            throw new Error('Report not found');
+        }
+
+        const [accomplishedData] = await connection.query(
             'SELECT * FROM `accomplish-report` WHERE report_id = ?', 
             [id]
         );
+
+        if (!accomplishedData || accomplishedData.length === 0) {
+            throw new Error('Accomplished report data not found');
+        }
 
         // Verify plumber data
         if (!reportData[0]?.plumber_id) {
@@ -208,7 +221,7 @@ app.post('/api/report/:id/approve', async (req, res) => {
         }
 
         // Get plumber username directly from PDA table
-        const [plumberData] = await pool.query(
+        const [plumberData] = await connection.query(
             'SELECT username FROM PDA WHERE id = ? AND role = "plumber"',
             [reportData[0].plumber_id]
         );
@@ -219,15 +232,38 @@ app.post('/api/report/:id/approve', async (req, res) => {
 
         const plumberUsername = plumberData[0].username;
 
-        console.log('Approval Data:', {
-            reportId: id,
-            plumberId: reportData[0].plumber_id,
-            plumberUsername: plumberUsername,
-            clientName: reportData[0].client_name
-        });
+        // Compress images if they exist
+        let proof = reportData[0].proof;
+        let accomplishProof = accomplishedData[0].accomplish_proof;
 
-        // Insert into approved_reports
-        const [insertResult] = await pool.query(`
+        if (proof && proof.length > 500000) { // If larger than 500KB
+            try {
+                const proofBuffer = Buffer.from(proof, 'base64');
+                proof = await sharp(proofBuffer)
+                    .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
+                    .jpeg({ quality: 60 })
+                    .toBuffer()
+                    .then(buffer => buffer.toString('base64'));
+            } catch (err) {
+                console.error('Error compressing proof image:', err);
+            }
+        }
+
+        if (accomplishProof && accomplishProof.length > 500000) {
+            try {
+                const accomplishBuffer = Buffer.from(accomplishProof, 'base64');
+                accomplishProof = await sharp(accomplishBuffer)
+                    .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
+                    .jpeg({ quality: 60 })
+                    .toBuffer()
+                    .then(buffer => buffer.toString('base64'));
+            } catch (err) {
+                console.error('Error compressing accomplish proof image:', err);
+            }
+        }
+
+        // Insert into approved_reports with compressed images
+        await connection.query(`
             INSERT INTO approved_reports (
                 client_name, date, address, contact_no, 
                 service_description, nature_of_service, location,
@@ -242,33 +278,46 @@ app.post('/api/report/:id/approve', async (req, res) => {
             reportData[0].service_description,
             reportData[0]['nature of service'],
             reportData[0].location,
-            reportData[0].proof,
+            proof,
             accomplishedData[0].departure_time,
             accomplishedData[0].arrival_time,
             accomplishedData[0].accomplish_date,
-            accomplishedData[0].accomplish_proof,
-            plumberUsername // Use the verified plumber username
+            accomplishProof,
+            plumberUsername
         ]);
 
-        // Log the insert result
-        console.log('Insert Result:', {
-            insertId: insertResult.insertId,
-            plumberUsername: plumberUsername
-        });
-
         // Delete from list_report and accomplish-report
-        await pool.query('DELETE FROM `accomplish-report` WHERE report_id = ?', [id]);
-        await pool.query('DELETE FROM list_report WHERE id = ?', [id]);
+        await connection.query('DELETE FROM `accomplish-report` WHERE report_id = ?', [id]);
+        await connection.query('DELETE FROM list_report WHERE id = ?', [id]);
 
-        await pool.query('COMMIT');
+        // Commit the transaction
+        await connection.commit();
+        
         res.json({ 
             message: 'Report approved and archived successfully',
             plumberUsername: plumberUsername
         });
     } catch (error) {
-        await pool.query('ROLLBACK');
-        console.error('Error approving report:', error);
-        res.status(500).json({ message: error.message });
+        console.error('Error in approval process:', error);
+        
+        // Rollback if we have a connection
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Error rolling back:', rollbackError);
+            }
+        }
+
+        res.status(500).json({ 
+            message: 'Error approving report', 
+            error: error.message 
+        });
+    } finally {
+        // Release the connection back to the pool
+        if (connection) {
+            connection.release();
+        }
     }
 });
 

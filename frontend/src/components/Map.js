@@ -6,6 +6,7 @@ import Foods from '../assets/Food.png'; // Import the image
 import Market from '../assets/supermarket.png'; 
 import School from '../assets/school.png'; 
 import Shop from '../assets/shop.png'; 
+import RCF from '../assets/fuelgas.png';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/Map.css'; // Updated import path
 
@@ -423,7 +424,7 @@ const Map = () => {
   });
   const [tempMarker, setTempMarker] = useState(null);
   const establishmentMarkersRef = useRef([]);
-  const [establishments, setEstablishments] = useState([]);
+  const [establishments, setEstablishments] = useState({});
   const [editingEstablishment, setEditingEstablishment] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
 
@@ -447,12 +448,13 @@ const Map = () => {
                     food: Foods,
                     market: Market,
                     school: School,
-                    shop: Shop
+                    shop: Shop,
+                    gas: RCF
                 };
                 
                 // Create and store the new marker
                 const marker = Icons(
-                    iconMap[newEstablishment.type],
+                    iconMap[newEstablishment.type] || Foods,
                     [20, 20],
                     [15, 30],
                     parseFloat(newEstablishment.lat),
@@ -465,11 +467,14 @@ const Map = () => {
                     establishmentMarkersRef.current.push(marker);
                 }
 
-                // Add to establishments state
-                setEstablishments(prev => [...prev, {
-                    ...newEstablishment,
-                    location: `${newEstablishment.lat}, ${newEstablishment.lng}`
-                }]);
+                // Update establishments state as an object
+                setEstablishments(prev => ({
+                    ...prev,
+                    [newEstablishment.name]: {
+                        ...newEstablishment,
+                        location: `${newEstablishment.lat}, ${newEstablishment.lng}`
+                    }
+                }));
 
                 if (tempMarker) {
                     mapRef.current.removeLayer(tempMarker);
@@ -541,52 +546,52 @@ const Map = () => {
     // Add more specific location overrides as needed
   };
 
-  // Modify fetchEstablishments to clear existing markers first
+  // Modify fetchEstablishments to handle object structure
   const fetchEstablishments = async () => {
     try {
-      // Clear existing markers before adding new ones
-      establishmentMarkersRef.current.forEach(marker => {
-        if (mapRef.current && marker) {
-          marker.removeFrom(mapRef.current);
-        }
-      });
-      establishmentMarkersRef.current = [];
-
-      const response = await fetch('http://localhost:5000/api/locations');
-      if (response.ok) {
-        const locations = await response.json();
-        setEstablishments(locations);
-        
-        // Create markers for each location
-        Object.entries(locations).forEach(([name, data]) => {
-          const { lat, lng, type } = data;
-          const iconMap = {
-            food: Foods,
-            market: Market,
-            school: School,
-            shop: Shop
-          };
-
-          // Use the Icons function to create marker with edit/delete functionality
-          const marker = Icons(
-            iconMap[type] || Foods,
-            [20, 20],
-            [15, 30],
-            lat,
-            lng,
-            name,
-            '#333'
-          );
-
-          if (marker) {
-            establishmentMarkersRef.current.push(marker);
-          }
+        // Clear existing markers
+        establishmentMarkersRef.current.forEach(marker => {
+            if (mapRef.current && marker) {
+                marker.removeFrom(mapRef.current);
+            }
         });
-      }
+        establishmentMarkersRef.current = [];
+
+        const response = await fetch('http://localhost:5000/api/locations');
+        if (response.ok) {
+            const locations = await response.json();
+            setEstablishments(locations); // Set the locations object directly
+            
+            // Create markers for each location
+            Object.entries(locations).forEach(([name, data]) => {
+                const { lat, lng, type } = data;
+                const iconMap = {
+                    food: Foods,
+                    market: Market,
+                    school: School,
+                    shop: Shop,
+                    gas: RCF
+                };
+
+                const marker = Icons(
+                    iconMap[type] || Foods,
+                    [20, 20],
+                    [15, 30],
+                    parseFloat(lat),
+                    parseFloat(lng),
+                    name,
+                    '#333'
+                );
+
+                if (marker) {
+                    establishmentMarkersRef.current.push(marker);
+                }
+            });
+        }
     } catch (error) {
-      console.error('Error fetching establishments:', error);
+        console.error('Error fetching establishments:', error);
     }
-  };
+};
 
   // Add the text marker function
   const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
@@ -858,6 +863,8 @@ const Map = () => {
         return '/icons/school.png';
       case 'shop':
         return '/icons/shop.png';
+      case 'gas':
+        return RCF;
       default:
         return '/icons/default.png';
     }
@@ -945,7 +952,8 @@ const Map = () => {
     if (iconUrl === Market) return 'market';
     if (iconUrl === School) return 'school';
     if (iconUrl === Shop) return 'shop';
-    return 'food'; // default
+    if (iconUrl === RCF) return 'gas';
+    return iconUrl;
   };
 
   const isValidCoordinate = (lat, lng) => {
@@ -990,9 +998,13 @@ const Map = () => {
                   <img src={School} alt="School" style={{ width: '20px', marginRight: '10px' }} />
                   <span>Educational Institutions</span>
                 </div>
-                <div className="d-flex align-items-center">
+                <div className="d-flex align-items-center mb-2">
                   <img src={Shop} alt="Shop" style={{ width: '20px', marginRight: '10px' }} />
                   <span>Shops</span>
+                </div>
+                <div className="d-flex align-items-center">
+                  <img src={RCF} alt="Gas" style={{ width: '20px', marginRight: '10px' }} />
+                  <span>Gas Stations</span>
                 </div>
               </div>
             </div>
@@ -1151,7 +1163,8 @@ const Map = () => {
                         { value: 'food', icon: 'bi-cup-hot', label: 'Food' },
                         { value: 'market', icon: 'bi-shop', label: 'Market' },
                         { value: 'school', icon: 'bi-book', label: 'School' },
-                        { value: 'shop', icon: 'bi-bag', label: 'Shop' }
+                        { value: 'shop', icon: 'bi-bag', label: 'Shop' },
+                        { value: 'gas', icon: 'bi-fuel-pump', label: 'Gas Station' }
                       ].map(type => (
                         <div 
                           key={type.value}
@@ -1259,7 +1272,8 @@ const Map = () => {
                             { value: 'food', icon: 'bi-cup-hot', label: 'Food' },
                             { value: 'market', icon: 'bi-shop', label: 'Market' },
                             { value: 'school', icon: 'bi-book', label: 'School' },
-                            { value: 'shop', icon: 'bi-bag', label: 'Shop' }
+                            { value: 'shop', icon: 'bi-bag', label: 'Shop' },
+                            { value: 'gas', icon: 'bi-fuel-pump', label: 'Gas Station' }
                           ].map(type => (
                             <div 
                               key={type.value}

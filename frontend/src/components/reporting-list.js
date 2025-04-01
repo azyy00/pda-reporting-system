@@ -200,8 +200,107 @@ const ReportingList = () => {
     const handleApprove = async (reportId, clientName) => {
         try {
             setIsLoading(true);
+            
+            // Get the report details first
+            const reportResponse = await fetch(`http://localhost:5000/api/reports/${reportId}`);
+            if (!reportResponse.ok) {
+                throw new Error('Failed to fetch report details');
+            }
+            const reportData = await reportResponse.json();
+
+            // Compress images if they exist
+            let compressedProof = reportData.proof;
+            let compressedAccomplishProof = reportData.accomplish_proof;
+
+            if (reportData.proof) {
+                // Create a canvas to compress the image
+                const img = new Image();
+                img.src = reportData.proof.startsWith('data:') ? 
+                    reportData.proof : 
+                    `data:${reportData.proof_type};base64,${reportData.proof}`;
+                
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                });
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                // Set maximum dimensions
+                const maxWidth = 800;
+                const maxHeight = 800;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > maxWidth) {
+                        height *= maxWidth / width;
+                        width = maxWidth;
+                    }
+                } else {
+                    if (height > maxHeight) {
+                        width *= maxHeight / height;
+                        height = maxHeight;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                // Convert to base64 with reduced quality
+                compressedProof = canvas.toDataURL('image/jpeg', 0.6);
+            }
+
+            // Compress accomplish proof if it exists
+            if (reportData.accomplish_proof) {
+                const img = new Image();
+                img.src = reportData.accomplish_proof;
+                
+                await new Promise((resolve, reject) => {
+                    img.onload = resolve;
+                    img.onerror = reject;
+                });
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const maxWidth = 800;
+                const maxHeight = 800;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > maxWidth) {
+                        height *= maxWidth / width;
+                        width = maxWidth;
+                    }
+                } else {
+                    if (height > maxHeight) {
+                        width *= maxHeight / height;
+                        height = maxHeight;
+                    }
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+                ctx.drawImage(img, 0, 0, width, height);
+                
+                compressedAccomplishProof = canvas.toDataURL('image/jpeg', 0.6);
+            }
+
+            // Send approval request with compressed images
             const response = await fetch(`http://localhost:5000/api/report/${reportId}/approve`, {
                 method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    ...reportData,
+                    proof: compressedProof,
+                    accomplish_proof: compressedAccomplishProof
+                })
             });
 
             if (response.ok) {
@@ -209,6 +308,9 @@ const ReportingList = () => {
                 showApprovalToast(`Report from ${clientName} has been approved successfully`);
                 if (modal) {
                     modal.hide();
+                }
+                if (accomplishedModal) {
+                    accomplishedModal.hide();
                 }
             } else {
                 throw new Error('Failed to approve report');
