@@ -146,121 +146,108 @@
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1055;
   width: 100%;
   height: 100%;
+  z-index: 1050;
+  display: none;
+  overflow-y: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  outline: 0;
-  pointer-events: all;
+}
+
+.map-modal.show {
+  display: flex;
 }
 
 .map-modal-dialog {
   position: relative;
-  width: 100%;
-  max-width: 500px;
-  pointer-events: all;
-  margin: auto;
-  margin-top: 10%;
+  width: 90%;
+  max-width: 400px;
+  margin: 0 auto;
+  transform: translateY(0);
   transition: transform 0.3s ease-out;
 }
 
 .map-modal-content {
-  margin: 1rem;
-  pointer-events: auto;
+  position: relative;
   background-color: #fff;
-  background-clip: padding-box;
-  border: none;
   border-radius: 0.5rem;
   box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
-  transition: transform 0.3s ease-out;
+  margin: 1rem;
 }
 
 .map-modal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.5rem;
+  padding: 0.75rem 1rem;
   border-bottom: 1px solid #dee2e6;
-  border-top-left-radius: 0.5rem;
-  border-top-right-radius: 0.5rem;
-  background-color: #f8f9fa;
 }
 
 .map-modal-title {
   margin: 0;
-  font-size: 1.25rem;
-  color: #212529;
+  font-size: 1.1rem;
 }
 
 .map-modal-close {
-  padding: 0.5rem;
-  background: transparent;
+  background: none;
   border: none;
-  font-size: 1.25rem;
-  color: #6c757d;
+  font-size: 1.5rem;
+  padding: 0.5rem;
   cursor: pointer;
-  transition: color 0.15s ease-in-out;
+  opacity: 0.5;
+  transition: opacity 0.2s;
 }
 
 .map-modal-close:hover {
-  color: #dc3545;
+  opacity: 1;
 }
 
 .map-modal-body {
-  position: relative;
-  flex: 1 1 auto;
-  padding: 1.5rem;
+  padding: 0.75rem 1rem;
 }
 
 .map-modal-footer {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid #dee2e6;
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  padding: 1.5rem;
-  border-top: 1px solid #dee2e6;
 }
 
 .map-modal-backdrop {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1054;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1040;
 }
 
 /* Establishment Form Styles */
-.establishment-type-selector .type-options {
+.establishment-form {
+  max-width: 100%;
+}
+
+.type-options {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
-  margin-top: 0.5rem;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
 }
 
 .type-option {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  border: 1px solid #dee2e6;
-  border-radius: 0.375rem;
-  cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  padding: 0.4rem;
 }
 
-.type-option:hover {
-  background-color: #f8f9fa;
-  border-color: #0d6efd;
+.type-option i {
+  font-size: 1.2rem;
+  margin-bottom: 0.2rem;
 }
 
-.type-option.selected {
-  background-color: #e7f1ff;
-  border-color: #0d6efd;
-  color: #0d6efd;
+.type-option span {
+  font-size: 0.8rem;
 }
 
 /* Remove these location picker related styles */
@@ -274,8 +261,7 @@
 
 /* Animation */
 .map-modal.show .map-modal-dialog {
-  transform: translate(0, 0) scale(1);
-  opacity: 1;
+  animation: modalFadeIn 0.3s ease-out forwards;
 }
 
 @keyframes modalFadeIn {
@@ -350,20 +336,6 @@
   margin-top: 12px;
 }
 
-.establishment-popup .action-buttons button {
-  flex: 1;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 4px;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
 .establishment-popup .edit-btn {
   background-color: #0d6efd;
   color: white;
@@ -373,11 +345,159 @@
   background-color: #0b5ed7;
 }
 
-.establishment-popup .delete-btn {
-  background-color: #dc3545;
-  color: white;
+/* Report Pin Style */
+.report-pin {
+    background-color: #dc3545;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
 }
 
-.establishment-popup .delete-btn:hover {
-  background-color: #bb2d3b;
+.report-pin i {
+    color: white;
+    font-size: 18px;
+}
+
+/* Clicked Location Popup Styles */
+.clicked-location-popup {
+  padding: 10px;
+  text-align: center;
+}
+
+.clicked-location-popup h6 {
+  margin-bottom: 8px;
+  color: #333;
+}
+
+.clicked-location-popup p {
+  margin-bottom: 12px;
+  font-size: 0.9em;
+  color: #666;
+}
+
+.clicked-location-popup .btn {
+  width: 100%;
+  margin-top: 5px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 576px) {
+  .map-modal-dialog {
+    width: 95%;
+    margin: 0.5rem;
+  }
+  
+  .map-modal-content {
+    margin: 0.5rem;
+  }
+  
+  .type-options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.leaflet-popup-content .action-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+}
+
+.leaflet-popup-content .action-buttons button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.leaflet-popup-content .delete-btn {
+    background-color: #fff;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+}
+
+.leaflet-popup-content .delete-btn:hover {
+    background-color: #dc3545;
+    color: white;
+    transform: translateY(-1px);
+}
+
+.leaflet-popup-content .delete-btn:active {
+    transform: translateY(0);
+}
+
+.leaflet-popup-content .delete-btn i {
+    font-size: 16px;
+}
+
+.leaflet-popup-content h3 {
+    color: #212529;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 8px 0;
+    padding: 12px;
+    background-color: #fff;
+    border-bottom: 1px solid #dee2e6;
+}
+
+/* Add Establishment Popup Styles */
+.add-establishment-popup {
+  min-width: 250px;
+  padding: 8px;
+}
+
+.add-establishment-popup h6 {
+  margin-bottom: 12px;
+  color: #333;
+  font-weight: 600;
+}
+
+.establishment-type-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.establishment-type-buttons button {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.establishment-type-buttons button i {
+  margin-right: 4px;
+}
+
+.establishment-name-input {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.coordinates-display {
+  font-size: 0.8rem;
+  color: #666;
+  margin-top: 8px;
+}
+
+/* Leaflet popup overrides */
+.leaflet-popup-content {
+  margin: 8px;
+}
+
+.leaflet-popup-content-wrapper {
+  padding: 0;
 }

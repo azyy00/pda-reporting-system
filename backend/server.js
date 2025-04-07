@@ -650,46 +650,6 @@ app.get('/api/locations', async (req, res) => {
     }
 });
 
-// Add DELETE endpoint for locations
-app.delete('/api/locations/:name', async (req, res) => {
-    const { name } = req.params;
-
-    try {
-        // First check if the establishment exists
-        const [checkResult] = await pool.query(
-            'SELECT * FROM location WHERE location_name = ?',
-            [name]
-        );
-
-        if (checkResult.length === 0) {
-            return res.status(404).json({ 
-                message: 'Establishment not found'
-            });
-        }
-
-        // Delete the establishment
-        const [result] = await pool.query(
-            'DELETE FROM location WHERE location_name = ?',
-            [name]
-        );
-
-        if (result.affectedRows === 0) {
-            throw new Error('Failed to delete establishment');
-        }
-
-        res.status(200).json({ 
-            message: 'Establishment deleted successfully',
-            name: name
-        });
-    } catch (error) {
-        console.error('Error deleting establishment:', error);
-        res.status(500).json({ 
-            message: 'Failed to delete establishment',
-            error: error.message 
-        });
-    }
-});
-
 // Update the PUT endpoint for locations
 app.put('/api/locations/:name', async (req, res) => {
     const { name } = req.params;
@@ -730,6 +690,254 @@ app.put('/api/locations/:name', async (req, res) => {
         console.error('Error updating establishment:', error);
         res.status(500).json({ 
             message: 'Failed to update establishment',
+            error: error.message 
+        });
+    }
+});
+
+// Add DELETE endpoint for locations
+app.delete('/api/locations/:name', async (req, res) => {
+    const { name } = req.params;
+
+    try {
+        // First check if the establishment exists
+        const [checkResult] = await pool.query(
+            'SELECT * FROM location WHERE location_name = ?',
+            [name]
+        );
+
+        if (checkResult.length === 0) {
+            return res.status(404).json({ 
+                message: 'Establishment not found'
+            });
+        }
+
+        // Delete the establishment
+        const [result] = await pool.query(
+            'DELETE FROM location WHERE location_name = ?',
+            [name]
+        );
+
+        if (result.affectedRows === 0) {
+            throw new Error('Failed to delete establishment');
+        }
+
+        res.status(200).json({ 
+            message: 'Establishment deleted successfully',
+            name: name
+        });
+    } catch (error) {
+        console.error('Error deleting establishment:', error);
+        res.status(500).json({ 
+            message: 'Failed to delete establishment',
+            error: error.message 
+        });
+    }
+});
+
+// Add endpoint to fetch all coordinates
+app.get('/api/coordinates', async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM coordinates');
+        
+        // Transform into the format needed by the frontend
+        const coordinatesMap = {};
+        rows.forEach(coord => {
+            coordinatesMap[coord.node_id] = [
+                parseFloat(coord.latitude),
+                parseFloat(coord.longitude)
+            ];
+        });
+
+        res.status(200).json(coordinatesMap);
+    } catch (error) {
+        console.error('Error fetching coordinates:', error);
+        res.status(500).json({ 
+            message: 'Failed to fetch coordinates',
+            error: error.message 
+        });
+    }
+});
+
+// Add endpoint to fetch graph structure
+app.get('/api/graph', async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM coordinates');
+        
+        // Helper function to calculate distance using Haversine formula
+        const calculateDistance = (lat1, lng1, lat2, lng2) => {
+            const R = 6371; // Earth's radius in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = 
+                Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                Math.sin(dLng/2) * Math.sin(dLng/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        };
+
+        // Create a map of node coordinates
+        const nodeCoords = {};
+        rows.forEach(node => {
+            nodeCoords[node.node_id] = [
+                parseFloat(node.latitude),
+                parseFloat(node.longitude)
+            ];
+        });
+        
+        // Define graph connections structure
+        const graphConnections = {
+            // Main nodes (A1-A10)
+            'A1': ['A2', 'A3', 'GCC'],
+            'A2': ['B1', 'A1', 'A4'],
+            'A3': ['A1', 'Paborito', 'A7', 'B10'],
+            'A4': ['A2', 'A5', 'B6'],
+            'A5': ['A4', 'A6', '7/11', 'LCC'],
+            'A6': ['A5', 'A7'],
+            'A7': ['A3', 'A8', 'A6', 'C4'],
+            'A8': ['A7', 'A9', 'jolibee', 'Grace'],
+            'A9': ['A8', 'Prime 1', 'Solid Metal', 'C9'],
+            'A10': ['Prime 1', 'B6', 'LCC', 'D4'],
+
+            // B nodes (B1-B10)
+            'B1': ['Isang Cusina', 'B3', 'A2', 'B2'],
+            'B2': ['B1', 'Paborito', 'C2'],
+            'B3': ['B5', 'St Paul', 'B1'],
+            'B4': ['St Paul', 'E2', 'B6', 'B7'],
+            'B5': ['F10', 'B3'],
+            'B6': ['B4', 'A4', 'A10', 'B8'],
+            'B7': ['B9', 'B4', 'Central'],
+            'B8': ['Central', 'B6', 'D4', 'D7'],
+            'B9': ['G1', 'B7'],
+            'B10': ['A3', 'C4', 'C1'],
+
+            // C nodes (C1-C10)
+            'C1': ['C2', 'C3', 'B10'],
+            'C2': ['B2', 'C1'],
+            'C3': ['C1'],
+            'C4': ['A7', 'B10', 'C6', 'C5'],
+            'C5': ['C4', 'Doña', 'C7', 'C9'],
+            'C6': ['C4', 'C7'],
+            'C7': ['C5', 'C6', 'C8'],
+            'C8': ['C7', 'H1'],
+            'C9': ['C5', 'C10', 'A9'],
+            'C10': ['C9', '101', 'D3'],
+
+            // D nodes (D1-D10)
+            'D1': ['101', 'Solid Metal', 'D2', 'D4'],
+            'D2': ['D5', 'D1', 'D3'],
+            'D3': ['C10', 'D2', 'G10'],
+            'D4': ['A10', 'B8', 'Motortrade', 'D1'],
+            'D5': ['Motortrade', 'D6', 'D2'],
+            'D6': ['D5', 'D7'],
+            'D7': ['D6', 'D8', 'B8'],
+            'D8': ['D7', 'D9', 'G4'],
+            'D9': ['D8', 'D10', 'G3'],
+            'D10': ['D9', 'E1'],
+
+            // E nodes (E1-E10)
+            'E1': ['D10', 'E2', 'G1', 'PSU'],
+            'E2': ['F9', 'E1', 'B4'],
+            'E3': ['F5', 'F10', 'F9'],
+            'E4': ['E5', 'F5', 'E7'],
+            'E5': ['E4', 'E6'],
+            'E6': ['E5', 'E7', 'E8'],
+            'E7': ['E4', 'E6', 'E9'],
+            'E8': ['E6', 'E9', 'E10'],
+            'E9': ['E7', 'E8', 'F1'],
+            'E10': ['E8', 'F1', 'F2'],
+
+            // F nodes (F1-F10)
+            'F1': ['E10', 'E9', 'F3'],
+            'F2': ['E10', 'F3'],
+            'F3': ['F2', 'F1', '7-Eleven'],
+            'F5': ['E4', 'E3'],
+            'F9': ['E2', 'E3'],
+            'F10': ['E3', 'B5'],
+
+            // G nodes (G1-G10)
+            'G1': ['E1', 'B9', 'G2'],
+            'G2': ['G1'],
+            'G3': ['D9'],
+            'G4': ['D8', 'G5'],
+            'G5': ['G4', 'G6'],
+            'G6': ['G5', 'G7'],
+            'G7': ['G6', 'G8'],
+            'G8': ['G7', 'G9'],
+            'G9': ['G8', 'G10'],
+            'G10': ['D3', 'G9'],
+
+            // H node
+            'H1': ['C8'],
+
+            // Landmarks and establishments
+            'GCC': ['A1', 'Paborito'],
+            'LCC': ['A5', 'A10'],
+            'Paborito': ['B2', 'A3', 'GCC'],
+            'Grace': ['A8', 'Doña'],
+            'Doña': ['Grace', 'C5'],
+            'Prime 1': ['A9', 'A10'],
+            'Isang Cusina': ['B1'],
+            'jolibee': ['A8', '7/11'],
+            '7/11': ['jolibee', 'A5'],
+            'St Paul': ['B3', 'B4'],
+            'Central': ['B8', 'B7'],
+            'Solid Metal': ['D1', 'A9'],
+            '101': ['D1', 'C10'],
+            'Motortrade': ['D5', 'D4'],
+            'PSU': ['E1', '7-Eleven'],
+            '7-Eleven': ['PSU', 'F3']
+        };
+        
+        // Create graph structure with actual distances
+        const graph = {};
+            
+            // Helper function to add connection with distance
+        const addConnection = (from, to, connections) => {
+                if (nodeCoords[from] && nodeCoords[to]) {
+                    connections[to] = calculateDistance(...nodeCoords[from], ...nodeCoords[to]);
+                }
+            };
+
+        // Build the graph with distances
+        Object.entries(graphConnections).forEach(([node, connections]) => {
+            graph[node] = {};
+            connections.forEach(connectedNode => {
+                addConnection(node, connectedNode, graph[node]);
+            });
+        });
+
+        // Make connections bidirectional
+        Object.entries(graph).forEach(([from, connections]) => {
+            Object.entries(connections).forEach(([to, distance]) => {
+                if (!graph[to]) {
+                    graph[to] = {};
+                }
+                graph[to][from] = distance;
+            });
+        });
+
+        res.status(200).json(graph);
+    } catch (error) {
+        console.error('Error fetching graph:', error);
+        res.status(500).json({ 
+            message: 'Failed to fetch graph',
+            error: error.message 
+        });
+    }
+});
+
+// Add test endpoint to verify coordinates data
+app.get('/api/test-coordinates', async (req, res) => {
+    try {
+        const [rows] = await pool.query('SELECT * FROM coordinates');
+        console.log('Raw coordinates data:', rows);
+        res.status(200).json(rows);
+    } catch (error) {
+        console.error('Error testing coordinates:', error);
+        res.status(500).json({ 
+            message: 'Failed to test coordinates',
             error: error.message 
         });
     }

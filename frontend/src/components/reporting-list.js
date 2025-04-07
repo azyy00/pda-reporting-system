@@ -172,10 +172,23 @@ const ReportingList = () => {
             if (response.ok) {
                 const reportDetails = await response.json();
                 if (reportDetails.location) {
+                    // Format the proof data properly before navigation
+                    const formattedProof = reportDetails.proof ? 
+                        (reportDetails.proof.startsWith('data:') ? 
+                            reportDetails.proof : 
+                            `data:${reportDetails.proof_type};base64,${reportDetails.proof}`) 
+                        : null;
+
                     navigate('/map', { 
                         state: { 
                             location: reportDetails.location,
-                            reportId: report.id
+                            reportId: report.id,
+                            report: {
+                                ...reportDetails,
+                                proof: formattedProof,
+                                status: report.status,
+                                plumber_username: report.plumber_username
+                            }
                         } 
                     });
                 } else {

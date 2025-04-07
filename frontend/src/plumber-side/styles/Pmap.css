@@ -415,8 +415,7 @@
 
 /* Remove any edit/delete related styles */
 .establishment-popup .action-buttons,
-.establishment-popup .edit-btn,
-.establishment-popup .delete-btn {
+.establishment-popup .edit-btn {
     display: none;
 }
 

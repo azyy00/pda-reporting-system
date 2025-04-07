@@ -8,11 +8,24 @@ const ApprovedReports = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [advancedFilters, setAdvancedFilters] = useState({
+        clientName: '',
+        address: '',
+        startDate: '',
+        endDate: '',
+        serviceType: 'all',
+        plumberName: ''
+    });
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [sortConfig, setSortConfig] = useState({ key: 'date', direction: 'desc' });
     const [selectedReport, setSelectedReport] = useState(null);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const printRef = useRef(null);
     const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+    // Get unique values for filters
+    const serviceTypes = [...new Set(approvedReports.map(report => report.nature_of_service))];
+    const plumbers = [...new Set(approvedReports.map(report => report.plumber_username).filter(Boolean))];
 
     useEffect(() => {
         fetchApprovedReports();
@@ -47,11 +60,60 @@ const ApprovedReports = () => {
         });
     };
 
-    const filteredReports = approvedReports.filter(report => 
-        Object.values(report).some(value => 
-            String(value).toLowerCase().includes(searchTerm.toLowerCase())
-        )
-    );
+    const handleAdvancedFilterChange = (field, value) => {
+        setAdvancedFilters(prev => ({
+            ...prev,
+            [field]: value
+        }));
+    };
+
+    const clearFilters = () => {
+        setAdvancedFilters({
+            clientName: '',
+            address: '',
+            startDate: '',
+            endDate: '',
+            serviceType: 'all',
+            plumberName: ''
+        });
+        setSearchTerm('');
+    };
+
+    const filteredReports = approvedReports.filter(report => {
+        // Check if report matches all advanced filters
+        const matchesClientName = !advancedFilters.clientName || 
+            report.client_name.toLowerCase().includes(advancedFilters.clientName.toLowerCase());
+        
+        const matchesAddress = !advancedFilters.address || 
+            report.address.toLowerCase().includes(advancedFilters.address.toLowerCase());
+        
+        // Enhanced date range filtering
+        const reportDate = new Date(report.date);
+        reportDate.setHours(0, 0, 0, 0); // Normalize report date to start of day
+
+        let matchesDateRange = true;
+        if (advancedFilters.startDate || advancedFilters.endDate) {
+            if (advancedFilters.startDate) {
+                const startDate = new Date(advancedFilters.startDate);
+                startDate.setHours(0, 0, 0, 0); // Normalize start date to start of day
+                matchesDateRange = matchesDateRange && reportDate >= startDate;
+            }
+            if (advancedFilters.endDate) {
+                const endDate = new Date(advancedFilters.endDate);
+                endDate.setHours(23, 59, 59, 999); // Set end date to end of day
+                matchesDateRange = matchesDateRange && reportDate <= endDate;
+            }
+        }
+        
+        const matchesServiceType = advancedFilters.serviceType === 'all' || 
+            report.nature_of_service === advancedFilters.serviceType;
+        
+        const matchesPlumber = !advancedFilters.plumberName || 
+            report.plumber_username?.toLowerCase().includes(advancedFilters.plumberName.toLowerCase());
+
+        return matchesClientName && matchesAddress && matchesDateRange && 
+               matchesServiceType && matchesPlumber;
+    });
 
     const sortedReports = [...filteredReports].sort((a, b) => {
         if (sortConfig.key === 'date') {
@@ -66,36 +128,119 @@ const ApprovedReports = () => {
 
     const handlePrintReport = (report) => {
         setSelectedReport(report);
-        const printContent = document.createElement('div');
-        printContent.innerHTML = `
-            <div style="padding: 20px;">
-                <h2 style="text-align: center; margin-bottom: 20px;">Maintenance Report</h2>
-                <div style="margin-bottom: 20px;">
+        const printContent = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>Maintenance Report - ${report.client_name}</title>
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                        line-height: 1.6;
+                        color: #333;
+                        max-width: 800px;
+                        margin: 0 auto;
+                        padding: 20px;
+                    }
+                    .header {
+                        text-align: center;
+                        margin-bottom: 30px;
+                        padding-bottom: 20px;
+                        border-bottom: 2px solid #333;
+                    }
+                    .section {
+                        margin-bottom: 25px;
+                        padding: 15px;
+                        background: #f9f9f9;
+                        border-radius: 5px;
+                    }
+                    .section h4 {
+                        margin-top: 0;
+                        color: #0d6efd;
+                        border-bottom: 1px solid #dee2e6;
+                        padding-bottom: 8px;
+                    }
+                    .info-grid {
+                        display: grid;
+                        grid-template-columns: auto 1fr;
+                        gap: 10px;
+                        margin-bottom: 15px;
+                    }
+                    .label {
+                        font-weight: bold;
+                        color: #495057;
+                    }
+                    .value {
+                        color: #212529;
+                    }
+                    .footer {
+                        margin-top: 40px;
+                        text-align: center;
+                        font-size: 0.9em;
+                        color: #6c757d;
+                    }
+                    @media print {
+                        body {
+                            padding: 0;
+                            margin: 20px;
+                        }
+                        .section {
+                            break-inside: avoid;
+                        }
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h2>Maintenance Report</h2>
+                    <p>Report Generated: ${new Date().toLocaleString()}</p>
+                </div>
+                
+                <div class="section">
                     <h4>Client Information</h4>
-                    <p><strong>Name:</strong> ${report.client_name}</p>
-                    <p><strong>Address:</strong> ${report.address}</p>
-                    <p><strong>Contact:</strong> ${report.contact_no}</p>
+                    <div class="info-grid">
+                        <span class="label">Name:</span>
+                        <span class="value">${report.client_name}</span>
+                        <span class="label">Address:</span>
+                        <span class="value">${report.address}</span>
+                        <span class="label">Contact:</span>
+                        <span class="value">${report.contact_no}</span>
+                    </div>
                 </div>
-                <div style="margin-bottom: 20px;">
+
+                <div class="section">
                     <h4>Service Details</h4>
-                    <p><strong>Date:</strong> ${new Date(report.date).toLocaleDateString()}</p>
-                    <p><strong>Service Type:</strong> ${report.nature_of_service}</p>
-                    <p><strong>Description:</strong> ${report.service_description}</p>
+                    <div class="info-grid">
+                        <span class="label">Date:</span>
+                        <span class="value">${new Date(report.date).toLocaleDateString()}</span>
+                        <span class="label">Service Type:</span>
+                        <span class="value">${report.nature_of_service}</span>
+                        <span class="label">Description:</span>
+                        <span class="value">${report.service_description}</span>
+                    </div>
                 </div>
-                <div style="margin-bottom: 20px;">
+
+                <div class="section">
                     <h4>Service Completion</h4>
-                    <p><strong>Departure Time:</strong> ${report.departure_time}</p>
-                    <p><strong>Arrival Time:</strong> ${report.arrival_time}</p>
-                    <p><strong>Accomplish Date:</strong> ${new Date(report.accomplish_date).toLocaleDateString()}</p>
+                    <div class="info-grid">
+                        <span class="label">Departure Time:</span>
+                        <span class="value">${report.departure_time}</span>
+                        <span class="label">Arrival Time:</span>
+                        <span class="value">${report.arrival_time}</span>
+                        <span class="label">Accomplish Date:</span>
+                        <span class="value">${new Date(report.accomplish_date).toLocaleDateString()}</span>
+                    </div>
                 </div>
-            </div>
+
+                <div class="footer">
+                    <p>This is an automatically generated report.</p>
+                </div>
+            </body>
+            </html>
         `;
 
         const printWindow = window.open('', '', 'height=600,width=800');
-        printWindow.document.write('<html><head><title>Print Report</title>');
-        printWindow.document.write('</head><body>');
-        printWindow.document.write(printContent.innerHTML);
-        printWindow.document.write('</body></html>');
+        printWindow.document.write(printContent);
         printWindow.document.close();
         printWindow.print();
     };
@@ -151,54 +296,161 @@ const ApprovedReports = () => {
                     <div className="d-flex justify-content-between align-items-center mb-4">
                         <h2 className="text-primary mb-0">
                             <i className="bi bi-check-circle-fill me-2"></i>
-                            Approved Reports
+                            Approved Requests
                         </h2>
-                        <div className="header-controls d-flex align-items-center gap-3">
-                            <form className="d-flex" role="search" onSubmit={(e) => {
-                                e.preventDefault();
-                            }}>
-                                <input
-                                    className="form-control me-2"
-                                    type="search"
-                                    placeholder="Search by client name, address, service, or any other field..."
-                                    aria-label="Search reports"
-                                    value={searchTerm}
-                                    onChange={(e) => setSearchTerm(e.target.value)}
-                                    style={{ minWidth: "400px" }}
-                                />
-                                <button 
-                                    className="btn" 
-                                    type="submit" 
-                                    style={{ 
-                                        border: 'none',
-                                        padding: '12px'  // Reduced padding
-                                    }}
-                                >
-                                    <i className="bi bi-search text-primary"></i>
-                                </button>
-                            </form>
-                            <button 
-                                className="btn btn-primary refresh-button"
-                                onClick={handleRefresh}
-                                disabled={isRefreshing}
-                                aria-label="Refresh reports"
-                            >
-                                <div className="d-flex align-items-center gap-2">
-                                    <i className={`bi bi-arrow-clockwise ${isRefreshing ? 'spin' : ''}`}></i>
-                                    <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
-                                </div>
-                            </button>
-                        </div>
+                        <button 
+                            className="btn btn-outline-primary"
+                            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+                        >
+                            <i className="bi bi-funnel me-2"></i>
+                            {showAdvancedFilters ? 'Hide Filters' : 'Show Filters'}
+                        </button>
                     </div>
+
+                    {showAdvancedFilters && (
+                        <div className="advanced-filters-container">
+                            <div className="row g-3">
+                                <div className="col-md-4">
+                                    <div className="form-floating">
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            id="clientNameFilter"
+                                            placeholder="Client Name"
+                                            value={advancedFilters.clientName}
+                                            onChange={(e) => handleAdvancedFilterChange('clientName', e.target.value)}
+                                        />
+                                        <label htmlFor="clientNameFilter">Client Name</label>
+                                    </div>
+                                </div>
+                                <div className="col-md-4">
+                                    <div className="form-floating">
+                                        <input
+                                            type="text"
+                                            className="form-control"
+                                            id="addressFilter"
+                                            placeholder="Address"
+                                            value={advancedFilters.address}
+                                            onChange={(e) => handleAdvancedFilterChange('address', e.target.value)}
+                                        />
+                                        <label htmlFor="addressFilter">Address</label>
+                                    </div>
+                                </div>
+                                <div className="col-md-4">
+                                    <div className="form-floating">
+                                        <select
+                                            className="form-select"
+                                            id="serviceTypeFilter"
+                                            value={advancedFilters.serviceType}
+                                            onChange={(e) => handleAdvancedFilterChange('serviceType', e.target.value)}
+                                        >
+                                            <option value="all">All Services</option>
+                                            {serviceTypes.map(type => (
+                                                <option key={type} value={type}>{type}</option>
+                                            ))}
+                                        </select>
+                                        <label htmlFor="serviceTypeFilter">Service Type</label>
+                                    </div>
+                                </div>
+                                <div className="col-md-4">
+                                    <div className="form-floating">
+                                        <input
+                                            type="date"
+                                            className="form-control"
+                                            id="startDateFilter"
+                                            value={advancedFilters.startDate}
+                                            onChange={(e) => {
+                                                const startDate = e.target.value;
+                                                const endDate = advancedFilters.endDate;
+                                                
+                                                // Only update if start date is not after end date
+                                                if (!endDate || startDate <= endDate) {
+                                                    handleAdvancedFilterChange('startDate', startDate);
+                                                } else {
+                                                    alert('Start date cannot be after end date');
+                                                }
+                                            }}
+                                            max={advancedFilters.endDate || undefined}
+                                        />
+                                        <label htmlFor="startDateFilter">Start Date</label>
+                                    </div>
+                                </div>
+                                <div className="col-md-4">
+                                    <div className="form-floating">
+                                        <input
+                                            type="date"
+                                            className="form-control"
+                                            id="endDateFilter"
+                                            value={advancedFilters.endDate}
+                                            onChange={(e) => {
+                                                const endDate = e.target.value;
+                                                const startDate = advancedFilters.startDate;
+                                                
+                                                // Only update if end date is not before start date
+                                                if (!startDate || endDate >= startDate) {
+                                                    handleAdvancedFilterChange('endDate', endDate);
+                                                } else {
+                                                    alert('End date cannot be before start date');
+                                                }
+                                            }}
+                                            min={advancedFilters.startDate || undefined}
+                                        />
+                                        <label htmlFor="endDateFilter">End Date</label>
+                                    </div>
+                                </div>
+                                <div className="col-md-4">
+                                    <div className="form-floating">
+                                        <select
+                                            className="form-select"
+                                            id="plumberFilter"
+                                            value={advancedFilters.plumberName}
+                                            onChange={(e) => handleAdvancedFilterChange('plumberName', e.target.value)}
+                                        >
+                                            <option value="">All Plumbers</option>
+                                            {plumbers.map(plumber => (
+                                                <option key={plumber} value={plumber}>{plumber}</option>
+                                            ))}
+                                        </select>
+                                        <label htmlFor="plumberFilter">Plumber</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="filter-actions mt-3">
+                                <button 
+                                    className="btn btn-secondary me-2"
+                                    onClick={clearFilters}
+                                >
+                                    <i className="bi bi-x-circle me-2"></i>
+                                    Clear Filters
+                                </button>
+                                <button 
+                                    className="btn btn-primary refresh-button"
+                                    onClick={handleRefresh}
+                                    disabled={isRefreshing}
+                                >
+                                    <div className="d-flex align-items-center gap-2">
+                                        <i className={`bi bi-arrow-clockwise ${isRefreshing ? 'spin' : ''}`}></i>
+                                        <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="search-info-container">
                         <div className="alert alert-info mb-0" role="alert">
                             <i className="bi bi-info-circle-fill me-2"></i>
-                            Showing {sortedReports.length} of {approvedReports.length} reports
-                            {searchTerm && (
-                                <span className="ms-2">
-                                    (Filtered by: "{searchTerm}")
-                                </span>
-                            )}
+                            Showing {filteredReports.length} of {approvedReports.length} requests
+                            {Object.entries(advancedFilters).map(([key, value]) => {
+                                if (value && value !== 'all') {
+                                    return (
+                                        <span key={key} className="ms-2">
+                                            | {key}: {value}
+                                        </span>
+                                    );
+                                }
+                                return null;
+                            })}
                         </div>
                     </div>
                 </div>
