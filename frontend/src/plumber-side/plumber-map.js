@@ -9,7 +9,69 @@ import Foods from '../assets/Food.png'; // Import the image
 import Market from '../assets/supermarket.png'; 
 import School from '../assets/school.png'; 
 import Shop from '../assets/shop.png'; 
-import { graph, coordinates, calculateDistance, dijkstra, findNearestNode } from '../utils/algorithms.js';
+import { graph, coordinates, calculateDistance, dijkstra, findNearestNode, initializeGraphData } from '../utils/algorithms.js';
+
+// Define icons object
+const iconMap = {
+    'food': Foods,
+    'market': Market,
+    'school': School,
+    'shop': Shop
+};
+
+// Add establishment style configurations
+const establishmentStyles = {
+    food: {
+        iconSize: [15, 15],
+        iconAnchor: [15, 30],
+        textColor: '#CD5C08',
+        fontSize: '12px',
+        fontWeight: '200'
+    },
+    market: {
+        iconSize: [15, 15],
+        iconAnchor: [-6, 5],
+        textColor: '#006633',
+        fontSize: '12px',
+        fontWeight: '200'
+    },
+    school: {
+        iconSize: [15, 15],
+        iconAnchor: [-6, 5],
+        textColor: '#000000',
+        fontSize: '12px',
+        fontWeight: '200'
+    },
+    shop: {
+        iconSize: [15, 15],
+        iconAnchor: [-7, 10],
+        textColor: '#006BFF',
+        fontSize: '12px',
+        fontWeight: '200'
+    }
+};
+
+// Create icon function from Map.js
+const createIcon = (iconUrl, iconSize, iconAnchor, lat, lng, text, textColor = '#333') => {
+    const icon = L.divIcon({
+        className: 'custom-div-icon',
+        html: `
+            <div class="icon-container">
+                <img 
+                    src="${iconUrl}" 
+                    class="establishment-icon" 
+                    alt="${text}"
+                />
+                <span class="icon-label" style="color: ${textColor};">${text}</span>
+            </div>
+        `,
+        iconSize: [120, 32],
+        iconAnchor: [16, 16],
+        popupAnchor: [0, -16]
+    });
+
+    return L.marker([lat, lng], { icon });
+};
 
 const createPlumberPopupContent = (details) => {
     try {
@@ -100,82 +162,80 @@ const PlumberMap = () => {
     const [showPathInfo, setShowPathInfo] = useState(false);
     const pathLayerRef = useRef(null);
     const markersLayerRef = useRef(null);
+    const [graphData, setGraphData] = useState({ graph: {}, coordinates: {} });
+    const [isInitialized, setIsInitialized] = useState(false);
 
     // Set default starting coordinates (PDA Office)
     const startingPoint = [13.699314763902745, 123.48868054239962];
 
-    const drawPath = (path) => {
-      // Clear existing path and markers
-      if (pathLayerRef.current) {
-        mapRef.current.removeLayer(pathLayerRef.current);
-      }
-      if (markersLayerRef.current) {
-        mapRef.current.removeLayer(markersLayerRef.current);
-      }
-      
-      // Create layers
-      pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
-      markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
-      
-      // Draw path segments
-      for (let i = 0; i < path.length - 1; i++) {
-        const [lat1, lng1] = coordinates[path[i]];
-        const [lat2, lng2] = coordinates[path[i + 1]];
-
-        // Draw path segment with solid red line
-        L.polyline([[lat1, lng1], [lat2, lng2]], {
-          color: '#FF0000',
-          weight: 4,
-          opacity: 0.8,
-          smoothFactor: 1
-        }).addTo(pathLayerRef.current);
-
-        // Add node markers
-        L.circle([lat1, lng1], {
-          color: '#FF0000',
-          fillColor: '#FF0000',
-          fillOpacity: 0.7,
-          radius: 5
-        }).addTo(markersLayerRef.current);
-      }
-
-      // Add final node marker
-      if (path.length > 0) {
-        const [lastLat, lastLng] = coordinates[path[path.length - 1]];
-        L.circle([lastLat, lastLng], {
-          color: '#FF0000',
-          fillColor: '#FF0000',
-          fillOpacity: 0.7,
-          radius: 5
-        }).addTo(markersLayerRef.current);
-      }
-    };
-
-    const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
-        const marker = L.marker([lat, lng], {
-            icon: L.divIcon({
-                className: 'icon-with-label',
-                html: `<div style="display: flex; align-items: center;">
-                         <img src="${iconUrl}" style="width: ${iconSize[0]}px; height: ${iconSize[1]}px; margin-right: 5px;" />
-                         <span style="color: ${textColor};">${text}</span>
-                       </div>`,
-                iconSize: [iconSize[0] + 50, iconSize[1]],
-                iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]]
-            })
-        }).addTo(mapRef.current);
-
-        // Add a simple popup without edit/delete buttons
-        marker.bindPopup(`
-            <div class="establishment-popup">
-                <h3>${text}</h3>
-                <div class="info-row">
-                    <i class="bi bi-geo-alt"></i>
-                    <span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span>
-                </div>
-            </div>
-        `);
-
-        return marker;
+    const drawPath = (path, coordinates) => {
+        // Clear existing path and markers
+        if (pathLayerRef.current) {
+            mapRef.current.removeLayer(pathLayerRef.current);
+        }
+        if (markersLayerRef.current) {
+            mapRef.current.removeLayer(markersLayerRef.current);
+        }
+        
+        // Create arrays to store new layers
+        const newPathSegments = [];
+        const newNodeMarkers = [];
+        
+        // Draw path segments
+        for (let i = 0; i < path.length - 1; i++) {
+            const node1 = path[i];
+            const node2 = path[i + 1];
+            
+            if (!coordinates[node1] || !coordinates[node2]) {
+                console.error('Missing coordinates for nodes:', { node1, node2 });
+                continue;
+            }
+            
+            const [lat1, lng1] = coordinates[node1];
+            const [lat2, lng2] = coordinates[node2];
+            
+            console.log(`Drawing path segment from ${node1} (${lat1},${lng1}) to ${node2} (${lat2},${lng2})`);
+            
+            const pathSegment = L.polyline(
+                [[lat1, lng1], [lat2, lng2]],
+                { color: 'red', weight: 3 }
+            ).addTo(mapRef.current);
+            
+            newPathSegments.push(pathSegment);
+            
+            // Add marker for each node
+            const nodeMarker = L.circleMarker([lat1, lng1], {
+                radius: 5,
+                fillColor: '#ff0000',
+                color: '#000',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(mapRef.current);
+            
+            nodeMarker.bindTooltip(node1);
+            newNodeMarkers.push(nodeMarker);
+        }
+        
+        // Add marker for the last node
+        const lastNode = path[path.length - 1];
+        if (coordinates[lastNode]) {
+            const [lastLat, lastLng] = coordinates[lastNode];
+            const lastNodeMarker = L.circleMarker([lastLat, lastLng], {
+                radius: 5,
+                fillColor: '#ff0000',
+                color: '#000',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(mapRef.current);
+            lastNodeMarker.bindTooltip(lastNode);
+            newNodeMarkers.push(lastNodeMarker);
+        }
+        
+        // Update state with new layers
+        pathLayerRef.current = L.layerGroup(newPathSegments);
+        markersLayerRef.current = newNodeMarkers;
     };
 
     const fetchAndDisplayEstablishments = async () => {
@@ -184,25 +244,34 @@ const PlumberMap = () => {
             if (response.ok) {
                 const locations = await response.json();
                 
-                // Create markers for each location
+                // Create markers for each location using the new createIcon function
                 Object.entries(locations).forEach(([name, data]) => {
                     const { lat, lng, type } = data;
-                    const iconMap = {
-                        food: Foods,
-                        market: Market,
-                        school: School,
-                        shop: Shop
-                    };
-
-                    Icons(
-                        iconMap[type] || Foods,
-                        [20, 20],
-                        [15, 30],
+                    const iconUrl = iconMap[type] || Foods;
+                    const style = establishmentStyles[type] || establishmentStyles.food;
+                    
+                    const marker = createIcon(
+                        iconUrl,
+                        style.iconSize || [20, 20],
+                        style.iconAnchor || [15, 30],
                         lat,
                         lng,
                         name,
-                        '#333'
+                        style.textColor || '#333'
                     );
+
+                    marker.addTo(mapRef.current);
+                    
+                    // Add popup
+                    marker.bindPopup(`
+                        <div class="establishment-popup">
+                            <h3>${name}</h3>
+                            <div class="info-row">
+                                <i class="bi bi-geo-alt"></i>
+                                <span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span>
+                            </div>
+                        </div>
+                    `);
                 });
             }
         } catch (error) {
@@ -237,6 +306,15 @@ const PlumberMap = () => {
     useEffect(() => {
         const initializeMap = async () => {
             try {
+                // Initialize graph data first
+                const data = await initializeGraphData();
+                if (!data || !data.coordinates || !data.graph) {
+                    throw new Error('Failed to initialize graph data - invalid data structure');
+                }
+                console.log('Graph data initialized:', data);
+                setGraphData(data);
+                setIsInitialized(true);
+
                 if (!mapRef.current && containerRef.current) {
                     const [lat, lng] = locationState.state?.location ? 
                         locationState.state.location.split(',').map(num => parseFloat(num.trim())) : 
@@ -257,9 +335,9 @@ const PlumberMap = () => {
 
                     // Add tile layer
                     L.tileLayer('https://tile.openstreetmap.bzh/ca/{z}/{x}/{y}.png', {
-                              maxZoom: 20,
-                              attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                            }).addTo(mapRef.current);
+                        maxZoom: 20,
+                        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    }).addTo(mapRef.current);
 
                     // Add establishments to the map
                     await fetchAndDisplayEstablishments();
@@ -296,15 +374,61 @@ const PlumberMap = () => {
                                 className: 'pr-popup-container',
                                 closeButton: true,
                                 autoPan: true,
-                                autoPanPadding: [10, 10]
+                                autoPanPadding: [50, 50]
                             });
+
+                            // Automatically open the popup after a short delay
+                            setTimeout(() => {
+                                workMarker.openPopup();
+                                // Center the map on the marker with some offset for the popup
+                                mapRef.current.setView(
+                                    [lat + 0.0005, lng], // Small offset to account for popup
+                                    18 // Closer zoom level for better detail
+                                );
+                            }, 500);
                         }
 
-                        // Use the imported functions
+                        // Calculate path using Dijkstra's algorithm
                         const startNode = 'A1';
-                        const endNode = findNearestNode(lat, lng);
-                        const pathInfo = dijkstra(graph, startNode, endNode);
-                        drawPath(pathInfo.path);
+                        const endNode = findNearestNode(lat, lng, data.coordinates);
+                        
+                        if (!endNode) {
+                            console.error('Could not find nearest node to report location');
+                            return;
+                        }
+                        
+                        console.log('Path calculation:', { startNode, endNode });
+                        
+                        const { path, distance } = dijkstra(data.graph, startNode, endNode);
+                        console.log('Calculated path:', path);
+                        console.log('Path distance:', distance);
+                        
+                        if (path.length > 0) {
+                            // Draw the path
+                            drawPath(path, data.coordinates);
+                            
+                            // Update path information
+                            setPathInfo({
+                                distance: distance.toFixed(2),
+                                nodes: path
+                            });
+                            
+                            // Fit bounds to include the entire path
+                            const pathCoordinates = path
+                                .map(node => data.coordinates[node])
+                                .filter(coords => coords); // Filter out any undefined coordinates
+                            
+                            if (pathCoordinates.length > 0) {
+                                const bounds = L.latLngBounds(pathCoordinates);
+                                mapRef.current.fitBounds(bounds, { padding: [50, 50] });
+                            }
+                        } else {
+                            console.error('No valid path found');
+                            setPathInfo({
+                                distance: '0',
+                                nodes: []
+                            });
+                        }
                     }
 
                     // Add text markers after map initialization

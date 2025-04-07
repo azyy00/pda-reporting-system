@@ -1,26 +1,25 @@
-// Graph data and coordinates will be fetched from the backend
-let graph = {};
-let coordinates = {};
+let graph = {};        // Network representation
+let coordinates = {};  // Physical locations
 
-// Function to fetch graph and coordinates data
+// Initialize system with data from backend
 export const initializeGraphData = async () => {
     try {
-        // Fetch coordinates
+        // Fetch coordinate data for all points
         const coordResponse = await fetch('http://localhost:5000/api/coordinates');
-        if (!coordResponse.ok) throw new Error('Failed to fetch coordinates');
         coordinates = await coordResponse.json();
+        // Format: { "A1": [latitude, longitude], "A2": [latitude, longitude], ... }
 
-        // Fetch graph structure
+        // Fetch network structure
         const graphResponse = await fetch('http://localhost:5000/api/graph');
-        if (!graphResponse.ok) throw new Error('Failed to fetch graph');
         graph = await graphResponse.json();
+        // Format: { "A1": {"A2": distance, "A3": distance}, ... }
 
         console.log('Initialized coordinates:', coordinates);
         console.log('Initialized graph:', graph);
 
         return { graph, coordinates };
     } catch (error) {
-        console.error('Error initializing graph data:', error);
+        console.error('Error initializing:', error);
         throw error;
     }
 };
