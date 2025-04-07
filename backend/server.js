@@ -837,7 +837,7 @@ app.get('/api/graph', async (req, res) => {
             'D10': ['D9', 'E1'],
 
             // E nodes (E1-E10)
-            'E1': ['D10', 'E2', 'G1', 'PSU'],
+            'E1': ['D10', 'E2', 'G1', 'PSU', 'p1'],
             'E2': ['F9', 'E1', 'B4'],
             'E3': ['F5', 'F10', 'F9'],
             'E4': ['E5', 'F5', 'E7'],
@@ -870,6 +870,7 @@ app.get('/api/graph', async (req, res) => {
 
             // H node
             'H1': ['C8'],
+            'p1': ['E1', 'PSU'],
 
             // Landmarks and establishments
             'GCC': ['A1', 'Paborito'],
@@ -886,7 +887,7 @@ app.get('/api/graph', async (req, res) => {
             'Solid Metal': ['D1', 'A9'],
             '101': ['D1', 'C10'],
             'Motortrade': ['D5', 'D4'],
-            'PSU': ['E1', '7-Eleven'],
+            'PSU': ['p1', 'E1', '7-Eleven'],
             '7-Eleven': ['PSU', 'F3']
         };
         
