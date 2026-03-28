@@ -1,24 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import './styles/plumberNavbar.css';
 
 const PlumberNavbar = ({ onLogout }) => {
     const [showModal, setShowModal] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-    useEffect(() => {
-        const handleScroll = () => {
-            const navbar = document.querySelector('.plumber-navbar');
-            if (window.scrollY > 10) {
-                navbar.classList.add('scrolled');
-            } else {
-                navbar.classList.remove('scrolled');
-            }
-        };
-
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
 
     const handleLogout = async () => {
         try {
@@ -36,21 +22,6 @@ const PlumberNavbar = ({ onLogout }) => {
 
     return (
         <>
-            {/* Top Header */}
-            <nav className="navbar navbar-dark bg-primary sticky-top navbar-expand-lg plumber-navbar">
-                <div className="container-fluid d-flex justify-content-between align-items-center">
-                    <Link className="navbar-brand" to="/plumber/requests">
-                        <i className="bi bi-tools"></i>
-                        <span>Plumber Dashboard</span>
-                    </Link>
-                    <div className="d-flex align-items-center gap-3">
-                        <Link to="/plumber/profile" className="nav-link profile-link">
-                            <i className="bi bi-person-circle"></i>
-                        </Link>
-                    </div>
-                </div>
-            </nav>
-
             {/* Plumber Logout Modal */}
             {showModal && (
                 <div className="plumber-modal-wrapper">
@@ -96,26 +67,32 @@ const PlumberNavbar = ({ onLogout }) => {
                 <div className="container-fluid p-0">
                     <div className="row w-100 g-0">
                         <div className="col text-center">
-                            <Link to="/plumber/requests" className="nav-link">
+                            <NavLink to="/plumber/requests" className={({ isActive }) => `nav-link plumber-tab-link ${isActive ? 'active' : ''}`}>
                                 <i className="bi bi-list-ul"></i>
                                 <small>Reports</small>
-                            </Link>
+                            </NavLink>
                         </div>
                         <div className="col text-center">
-                            <Link to="/plumber/accepted" className="nav-link">
+                            <NavLink to="/plumber/accepted" className={({ isActive }) => `nav-link plumber-tab-link ${isActive ? 'active' : ''}`}>
                                 <i className="bi bi-check2-circle"></i>
                                 <small>Accepted</small>
-                            </Link>
+                            </NavLink>
                         </div>
                         <div className="col text-center">
-                            <Link to="/map" className="nav-link">
+                            <NavLink to="/map" className={({ isActive }) => `nav-link plumber-tab-link ${isActive ? 'active' : ''}`}>
                                 <i className="bi bi-geo-alt"></i>
                                 <small>Map</small>
-                            </Link>
+                            </NavLink>
+                        </div>
+                        <div className="col text-center">
+                            <NavLink to="/plumber/profile" className={({ isActive }) => `nav-link plumber-tab-link ${isActive ? 'active' : ''}`}>
+                                <i className="bi bi-person-circle"></i>
+                                <small>Profile</small>
+                            </NavLink>
                         </div>
                         <div className="col text-center">
                             <button 
-                                className="btn btn-outline-danger ms-2 logout-btn"
+                                className="btn plumber-logout-tab"
                                 onClick={() => setShowModal(true)}
                             >
                                 <i className="bi bi-box-arrow-right"></i>

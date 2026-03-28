@@ -4,11 +4,13 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import pdaLogo from '../assets/pda_logo.png';
 import './styles/Navbar.css';
 
-const Navbar = ({ onLogout }) => {
+const Navbar = ({ onLogout, currentUser }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(true);
     const [showModal, setShowModal] = useState(false);
+
+    const roleLabel = currentUser?.role === 'plumber' ? 'Plumber' : 'Administrator';
 
     const handleLogout = async () => {
         try {
@@ -104,6 +106,20 @@ const Navbar = ({ onLogout }) => {
                                 >
                                     <i className="bi bi-geo-alt me-1"></i>
                                     Map
+                                </Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link
+                                    className={`nav-link nav-item-hover admin-profile-link ${isActive('/profile') ? 'active' : ''}`}
+                                    to="/profile"
+                                >
+                                    <span className="admin-profile-link-avatar">
+                                        <i className="bi bi-person-circle"></i>
+                                    </span>
+                                    <span className="admin-profile-link-copy">
+                                        <strong>{currentUser?.username || 'Profile'}</strong>
+                                        <small>{roleLabel}</small>
+                                    </span>
                                 </Link>
                             </li>
                             <li className="nav-item">

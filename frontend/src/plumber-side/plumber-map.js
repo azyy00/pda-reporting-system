@@ -1,22 +1,25 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import 'leaflet-routing-machine';
-import 'leaflet-routing-machine/dist/leaflet-routing-machine.css';
 import './styles/Pmap.css';
 import Foods from '../assets/Food.png'; // Import the image
 import Market from '../assets/supermarket.png'; 
 import School from '../assets/school.png'; 
 import Shop from '../assets/shop.png'; 
-import { graph, coordinates, calculateDistance, dijkstra, findNearestNode, initializeGraphData } from '../utils/algorithms.js';
+import RCF from '../assets/fuelgas.png';
+import { motion } from 'framer-motion';
+import { getRouteToPoint, initializeGraphData, parseCoordinatePair } from '../utils/algorithms.js';
+import { resolveMediaSource } from '../utils/media.js';
+import { apiUrl } from '../utils/api.js';
 
 // Define icons object
 const iconMap = {
     'food': Foods,
     'market': Market,
     'school': School,
-    'shop': Shop
+    'shop': Shop,
+    'gas': RCF
 };
 
 // Add establishment style configurations
@@ -48,6 +51,13 @@ const establishmentStyles = {
         textColor: '#006BFF',
         fontSize: '12px',
         fontWeight: '200'
+    },
+    gas: {
+        iconSize: [15, 15],
+        iconAnchor: [-7, 10],
+        textColor: '#8B0000',
+        fontSize: '12px',
+        fontWeight: '200'
     }
 };
 
@@ -73,62 +83,114 @@ const createIcon = (iconUrl, iconSize, iconAnchor, lat, lng, text, textColor = '
     return L.marker([lat, lng], { icon });
 };
 
+const STARTING_POINT = [13.699314763902745, 123.48868054239962];
+
+const formatDistanceLabel = (distanceKm) => {
+    const value = Number(distanceKm);
+
+    if (!Number.isFinite(value) || value <= 0) {
+        return '--';
+    }
+
+    return `${value < 1 ? value.toFixed(2) : value.toFixed(1)} km`;
+};
+
+const estimateTravelMinutes = (distanceKm) => {
+    const value = Number(distanceKm);
+
+    if (!Number.isFinite(value) || value <= 0) {
+        return 0;
+    }
+
+    return Math.max(1, Math.round((value / 5.5) * 60));
+};
+
+const formatEtaLabel = (minutes) => {
+    const value = Number(minutes);
+
+    if (!Number.isFinite(value) || value <= 0) {
+        return '--';
+    }
+
+    return `${value} min`;
+};
+
+const escapeHtml = (value) =>
+    String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
 const createPlumberPopupContent = (details) => {
     try {
         console.log('Report Details:', details); // Debug log to see what data we're receiving
+        const clientName = escapeHtml(details.client_name || 'Unknown');
+        const address = escapeHtml(details.address || 'No address');
+        const contact = escapeHtml(details.contact_no || details['contact no.'] || 'N/A');
+        const service = escapeHtml(details['nature of service'] || details.service || 'N/A');
+        const description = escapeHtml(details.service_description || details.description || 'No details provided');
+        const rawStatus = String(details.status || 'pending');
+        const statusClass = rawStatus === 'working'
+            ? 'in-progress'
+            : rawStatus.toLowerCase().replace(/\s+/g, '-');
+        const statusLabel = rawStatus === 'working'
+            ? 'In Progress'
+            : rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
+        const reportDate = details.date
+            ? new Date(details.date).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric'
+            })
+            : 'No date';
+        const proofSource = resolveMediaSource(details.proof);
+        const proofMarkup = details.proof
+            ? `
+                <div class="plumber-image-wrapper">
+                    <img
+                        src="${proofSource}"
+                        alt="Report"
+                        onerror="this.parentElement.style.display='none'"
+                    />
+                </div>
+            `
+            : '';
         
         return `
             <div class="plumber-report-popup">
-                <div class="plumber-popup-header">
-                    <h5>Report Details</h5>
+                <div class="plumber-popup-topline">
+                    <span class="plumber-popup-kicker">Incident report</span>
+                    <span class="plumber-status-badge ${statusClass}">
+                        ${statusLabel}
+                    </span>
+                </div>
+                <div class="plumber-popup-heading">
+                    <div>
+                        <h5>${clientName}</h5>
+                        <p>${address}</p>
+                    </div>
+                    <span class="plumber-date-text">${reportDate}</span>
                 </div>
 
-                ${details.proof ? `
-                    <div class="plumber-image-wrapper">
-                        <img
-                            src="${details.proof.startsWith('data:') ? details.proof : `data:image/jpeg;base64,${details.proof}`}"
-                            alt="Report Image"
-                            onerror="this.parentElement.style.display='none'"
-                            style="max-width: 100%; height: auto;"
-                        />
-                    </div>
-                ` : ''}
+                ${proofMarkup}
 
                 <div class="plumber-popup-content">
-                    <div class="plumber-status-row">
-                        <span class="plumber-status-badge ${details.status === 'working' ? 'in-progress' : details.status}">
-                            ${details.status === 'working' ? 'In Progress' : (details.status || 'N/A')}
-                        </span>
-                        <span class="plumber-date-text">
-                            Date: ${details.date ? new Date(details.date).toLocaleDateString() : 'N/A'}
-                        </span>
-                    </div>
-
-                    <div class="plumber-info-block">
-                        <div class="mb-1">
-                            <span class="plumber-field-label">Name:</span> 
-                            <span class="fw-bold">${details.client_name || 'N/A'}</span>
+                    <div class="plumber-popup-facts">
+                        <div class="plumber-popup-fact">
+                            <span>Contact</span>
+                            <strong>${contact}</strong>
                         </div>
-                        <div class="small text-muted">
-                            <span class="plumber-field-label">Contact:</span> 
-                            ${details.contact_no || details['contact no.'] || 'N/A'}
-                        </div>
-                    </div>
-
-                    <div class="plumber-info-block">
-                        <div class="mb-1">
-                            <span class="plumber-field-label">Address:</span> 
-                            ${details.address || 'N/A'}
-                        </div>
-                        <div>
-                            <span class="plumber-field-label">Service:</span> 
-                            ${details['nature of service'] || details.service || 'N/A'}
+                        <div class="plumber-popup-fact">
+                            <span>Service</span>
+                            <strong>${service}</strong>
                         </div>
                     </div>
 
                     <div class="plumber-description-block">
-                        <span class="plumber-field-label">Details:</span> 
-                        ${details.service_description || details.description || 'No details provided'}
+                        <span class="plumber-field-label">Description</span>
+                        <p>${description}</p>
                     </div>
                 </div>
             </div>
@@ -154,93 +216,134 @@ const PlumberMap = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
     const locationState = useLocation();
-    const navigate = useNavigate();
     const mapRef = useRef(null);
     const containerRef = useRef(null);
-    const routingControlRef = useRef(null);
-    const [pathInfo, setPathInfo] = useState({ distance: 0, nodes: [] });
-    const [showPathInfo, setShowPathInfo] = useState(false);
+    const [pathInfo, setPathInfo] = useState({
+        distance: 0,
+        networkDistance: 0,
+        approachDistance: 0,
+        etaMinutes: 0,
+        nodes: []
+    });
     const pathLayerRef = useRef(null);
     const markersLayerRef = useRef(null);
-    const [graphData, setGraphData] = useState({ graph: {}, coordinates: {} });
-    const [isInitialized, setIsInitialized] = useState(false);
+    const routeBoundsRef = useRef(null);
+    const routeDistanceKm = Number.parseFloat(pathInfo.distance) || 0;
+    const routeRoadDistanceKm = Number.parseFloat(pathInfo.networkDistance) || 0;
+    const routeApproachDistanceKm = Number.parseFloat(pathInfo.approachDistance) || 0;
+    const etaMinutes = Number.parseInt(pathInfo.etaMinutes, 10) || estimateTravelMinutes(routeDistanceKm);
+    const routeReady = routeDistanceKm > 0 && pathInfo.nodes.length > 0;
 
-    // Set default starting coordinates (PDA Office)
-    const startingPoint = [13.699314763902745, 123.48868054239962];
+    const clearRouteLayers = useCallback(() => {
+        if (!mapRef.current) {
+            return;
+        }
 
-    const drawPath = (path, coordinates) => {
-        // Clear existing path and markers
         if (pathLayerRef.current) {
             mapRef.current.removeLayer(pathLayerRef.current);
+            pathLayerRef.current = null;
         }
         if (markersLayerRef.current) {
             mapRef.current.removeLayer(markersLayerRef.current);
+            markersLayerRef.current = null;
         }
-        
-        // Create arrays to store new layers
-        const newPathSegments = [];
-        const newNodeMarkers = [];
-        
-        // Draw path segments
-        for (let i = 0; i < path.length - 1; i++) {
-            const node1 = path[i];
-            const node2 = path[i + 1];
-            
-            if (!coordinates[node1] || !coordinates[node2]) {
-                console.error('Missing coordinates for nodes:', { node1, node2 });
-                continue;
-            }
-            
-            const [lat1, lng1] = coordinates[node1];
-            const [lat2, lng2] = coordinates[node2];
-            
-            console.log(`Drawing path segment from ${node1} (${lat1},${lng1}) to ${node2} (${lat2},${lng2})`);
-            
-            const pathSegment = L.polyline(
-                [[lat1, lng1], [lat2, lng2]],
-                { color: 'red', weight: 3 }
-            ).addTo(mapRef.current);
-            
-            newPathSegments.push(pathSegment);
-            
-            // Add marker for each node
-            const nodeMarker = L.circleMarker([lat1, lng1], {
-                radius: 5,
-                fillColor: '#ff0000',
-                color: '#000',
-                weight: 1,
-                opacity: 1,
-                fillOpacity: 0.8
-            }).addTo(mapRef.current);
-            
-            nodeMarker.bindTooltip(node1);
-            newNodeMarkers.push(nodeMarker);
-        }
-        
-        // Add marker for the last node
-        const lastNode = path[path.length - 1];
-        if (coordinates[lastNode]) {
-            const [lastLat, lastLng] = coordinates[lastNode];
-            const lastNodeMarker = L.circleMarker([lastLat, lastLng], {
-                radius: 5,
-                fillColor: '#ff0000',
-                color: '#000',
-                weight: 1,
-                opacity: 1,
-                fillOpacity: 0.8
-            }).addTo(mapRef.current);
-            lastNodeMarker.bindTooltip(lastNode);
-            newNodeMarkers.push(lastNodeMarker);
-        }
-        
-        // Update state with new layers
-        pathLayerRef.current = L.layerGroup(newPathSegments);
-        markersLayerRef.current = newNodeMarkers;
-    };
+    }, []);
 
-    const fetchAndDisplayEstablishments = async () => {
+    const drawRoute = useCallback((route, nodeCoordinates) => {
+        if (!mapRef.current) {
+            return;
+        }
+
+        clearRouteLayers();
+
+        const segmentLayers = [];
+        const markerLayers = [];
+        const hasApproachSegment = Number.isFinite(route.approachDistance) && route.approachDistance > 0.001;
+        const roadCoordinates = hasApproachSegment
+            ? route.pathCoordinates.slice(0, -1)
+            : route.pathCoordinates;
+        const incidentPoint = route.pathCoordinates[route.pathCoordinates.length - 1];
+
+        if (roadCoordinates.length > 1) {
+            segmentLayers.push(
+                L.polyline(roadCoordinates, {
+                    color: '#1d4ed8',
+                    weight: 14,
+                    opacity: 0.16,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                }),
+                L.polyline(roadCoordinates, {
+                    color: '#f59e0b',
+                    weight: 8,
+                    opacity: 0.96,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                }),
+                L.polyline(roadCoordinates, {
+                    color: '#fff7ed',
+                    weight: 3,
+                    opacity: 0.92,
+                    lineCap: 'round',
+                    lineJoin: 'round',
+                })
+            );
+        }
+
+        if (hasApproachSegment && route.snappedPoint && incidentPoint) {
+            segmentLayers.push(
+                L.polyline([route.snappedPoint, incidentPoint], {
+                    color: '#ef4444',
+                    weight: 4,
+                    opacity: 0.92,
+                    dashArray: '7 7',
+                    lineCap: 'round',
+                })
+            );
+        }
+
+        route.path
+            .filter((nodeId) => nodeCoordinates[nodeId])
+            .forEach((nodeId) => {
+                const [lat, lng] = nodeCoordinates[nodeId];
+                const nodeMarker = L.circleMarker([lat, lng], {
+                    radius: 4,
+                    fillColor: '#1d4ed8',
+                    color: '#ffffff',
+                    weight: 1.5,
+                    opacity: 1,
+                    fillOpacity: 0.95,
+                });
+
+                nodeMarker.bindTooltip(nodeId);
+                markerLayers.push(nodeMarker);
+            });
+
+        if (route.snappedPoint) {
+            const [snappedLat, snappedLng] = route.snappedPoint;
+            const snappedMarker = L.circleMarker([snappedLat, snappedLng], {
+                radius: 6,
+                fillColor: '#f59e0b',
+                color: '#7c2d12',
+                weight: 1,
+                opacity: 1,
+                fillOpacity: 0.9,
+            });
+
+            snappedMarker.bindTooltip('Road snap point');
+            markerLayers.push(snappedMarker);
+        }
+
+        pathLayerRef.current = L.layerGroup(segmentLayers).addTo(mapRef.current);
+        markersLayerRef.current = L.layerGroup(markerLayers).addTo(mapRef.current);
+        routeBoundsRef.current = route.pathCoordinates.length > 1
+            ? L.latLngBounds(route.pathCoordinates)
+            : null;
+    }, [clearRouteLayers]);
+
+    const fetchAndDisplayEstablishments = useCallback(async () => {
         try {
-            const response = await fetch('http://localhost:5000/api/locations');
+            const response = await fetch(apiUrl('/api/locations'));
             if (response.ok) {
                 const locations = await response.json();
                 
@@ -277,7 +380,7 @@ const PlumberMap = () => {
         } catch (error) {
             console.error('Error fetching establishments:', error);
         }
-    };
+    }, []);
 
     // Add the text marker function
     const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
@@ -312,13 +415,9 @@ const PlumberMap = () => {
                     throw new Error('Failed to initialize graph data - invalid data structure');
                 }
                 console.log('Graph data initialized:', data);
-                setGraphData(data);
-                setIsInitialized(true);
 
                 if (!mapRef.current && containerRef.current) {
-                    const [lat, lng] = locationState.state?.location ? 
-                        locationState.state.location.split(',').map(num => parseFloat(num.trim())) : 
-                        startingPoint;
+                    const [lat, lng] = parseCoordinatePair(locationState.state?.location) || STARTING_POINT;
 
                     // Initialize map first
                     mapRef.current = L.map(containerRef.current, {
@@ -327,11 +426,6 @@ const PlumberMap = () => {
                         tap: true,
                         touchZoom: true
                     }).setView([lat, lng], 17);
-
-                    // Add zoom control
-                    L.control.zoom({
-                        position: 'bottomright'
-                    }).addTo(mapRef.current);
 
                     // Add tile layer
                     L.tileLayer('https://tile.openstreetmap.bzh/ca/{z}/{x}/{y}.png', {
@@ -343,7 +437,7 @@ const PlumberMap = () => {
                     await fetchAndDisplayEstablishments();
 
                     // Add PDA Office marker first
-                    L.marker(startingPoint, {
+                    L.marker(STARTING_POINT, {
                         icon: L.divIcon({
                             className: 'starting-marker',
                             html: '<div class="starting-dot"></div>',
@@ -365,69 +459,74 @@ const PlumberMap = () => {
                         }).addTo(mapRef.current);
 
                         // Add popup if we have report details
-                        if (locationState.state.reportDetails) {
-                            const details = locationState.state.reportDetails;
-                            const popupContent = createPlumberPopupContent(details);
+                        const route = getRouteToPoint({
+                            network: data.graph,
+                            nodeCoordinates: data.coordinates,
+                            startLat: STARTING_POINT[0],
+                            startLng: STARTING_POINT[1],
+                            endLat: lat,
+                            endLng: lng,
+                        });
 
-                            workMarker.bindPopup(popupContent, {
-                                maxWidth: 300,
-                                className: 'pr-popup-container',
-                                closeButton: true,
-                                autoPan: true,
-                                autoPanPadding: [50, 50]
-                            });
+                        console.log('Calculated route:', route);
 
-                            // Automatically open the popup after a short delay
-                            setTimeout(() => {
-                                workMarker.openPopup();
-                                // Center the map on the marker with some offset for the popup
-                                mapRef.current.setView(
-                                    [lat + 0.0005, lng], // Small offset to account for popup
-                                    18 // Closer zoom level for better detail
-                                );
-                            }, 500);
-                        }
-
-                        // Calculate path using Dijkstra's algorithm
-                        const startNode = 'A1';
-                        const endNode = findNearestNode(lat, lng, data.coordinates);
-                        
-                        if (!endNode) {
-                            console.error('Could not find nearest node to report location');
-                            return;
-                        }
-                        
-                        console.log('Path calculation:', { startNode, endNode });
-                        
-                        const { path, distance } = dijkstra(data.graph, startNode, endNode);
-                        console.log('Calculated path:', path);
-                        console.log('Path distance:', distance);
-                        
-                        if (path.length > 0) {
-                            // Draw the path
-                            drawPath(path, data.coordinates);
+                        if (route.path.length > 0 && Number.isFinite(route.distance)) {
+                            drawRoute(route, data.coordinates);
+                            const estimatedMinutes = estimateTravelMinutes(route.distance);
                             
-                            // Update path information
                             setPathInfo({
-                                distance: distance.toFixed(2),
-                                nodes: path
+                                distance: route.distance,
+                                networkDistance: route.networkDistance,
+                                approachDistance: route.approachDistance,
+                                etaMinutes: estimatedMinutes,
+                                nodes: route.displayNodes
                             });
+
+                            if (locationState.state.reportDetails) {
+                                const details = locationState.state.reportDetails;
+                                const popupContent = createPlumberPopupContent(details);
+
+                                workMarker.bindPopup(popupContent, {
+                                    maxWidth: 248,
+                                    className: 'pr-popup-container',
+                                    closeButton: true,
+                                    autoPan: true,
+                                    autoPanPadding: [50, 50]
+                                });
+                            }
                             
-                            // Fit bounds to include the entire path
-                            const pathCoordinates = path
-                                .map(node => data.coordinates[node])
-                                .filter(coords => coords); // Filter out any undefined coordinates
+                            const pathCoordinates = [STARTING_POINT, ...route.pathCoordinates].filter(Boolean);
                             
-                            if (pathCoordinates.length > 0) {
+                            if (pathCoordinates.length > 1) {
                                 const bounds = L.latLngBounds(pathCoordinates);
-                                mapRef.current.fitBounds(bounds, { padding: [50, 50] });
+                                mapRef.current.fitBounds(bounds, {
+                                    paddingTopLeft: [24, 140],
+                                    paddingBottomRight: [24, 88]
+                                });
                             }
                         } else {
                             console.error('No valid path found');
+                            clearRouteLayers();
                             setPathInfo({
-                                distance: '0',
+                                distance: 0,
+                                networkDistance: 0,
+                                approachDistance: 0,
+                                etaMinutes: 0,
                                 nodes: []
                             });
+
+                            if (locationState.state.reportDetails) {
+                                const details = locationState.state.reportDetails;
+                                const popupContent = createPlumberPopupContent(details);
+
+                                workMarker.bindPopup(popupContent, {
+                                    maxWidth: 248,
+                                    className: 'pr-popup-container',
+                                    closeButton: true,
+                                    autoPan: true,
+                                    autoPanPadding: [50, 50]
+                                });
+                            }
                         }
                     }
 
@@ -452,6 +551,7 @@ const PlumberMap = () => {
                 }
 
                 setIsLoading(false);
+                setError(null);
             } catch (error) {
                 console.error('Map initialization error:', error);
                 setError(error.message);
@@ -463,108 +563,71 @@ const PlumberMap = () => {
 
         // Cleanup function
         return () => {
+            clearRouteLayers();
             if (mapRef.current) {
-                if (routingControlRef.current) {
-                    try {
-                        mapRef.current.removeControl(routingControlRef.current);
-                        routingControlRef.current = null;
-                    } catch (error) {
-                        console.error('Error removing routing control:', error);
-                    }
-                }
+                mapRef.current.off();
                 mapRef.current.remove();
                 mapRef.current = null;
             }
         };
-    }, [locationState.state]);
-
-    const PathInfoOverlay = () => (
-      <div
-        className={`position-fixed ${showPathInfo ? 'bottom-0' : 'translate-y-full'}`}
-        style={{
-          left: 0,
-          right: 0,
-          background: 'white',
-          borderTopLeftRadius: '15px',
-          borderTopRightRadius: '15px',
-          boxShadow: '0 -2px 10px rgba(0,0,0,0.1)',
-          transition: 'transform 0.3s ease-in-out',
-          transform: showPathInfo ? 'translateY(0)' : 'translateY(100%)',
-          zIndex: 1000,
-          maxHeight: '40vh',
-          overflowY: 'auto'
-        }}
-      >
-        {/* Path info content */}
-        <div className="p-3">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h6 className="mb-0">Route Details</h6>
-            <button className="btn btn-sm btn-outline-secondary" onClick={() => setShowPathInfo(false)}>
-              <i className="bi bi-x"></i>
-            </button>
-          </div>
-          <div className="mb-2">
-            <strong>Distance:</strong> {pathInfo.distance} km
-          </div>
-          <div className="path-nodes">
-            {pathInfo.nodes.map((node, index) => (
-              <div key={node} className="d-flex align-items-center mb-1">
-                <i className="bi bi-circle-fill text-danger me-2" style={{ fontSize: '8px' }}></i>
-                <span>Node {node}</span>
-                {index < pathInfo.nodes.length - 1 && (
-                  <i className="bi bi-arrow-down ms-2" style={{ fontSize: '12px' }}></i>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    }, [clearRouteLayers, drawRoute, fetchAndDisplayEstablishments, locationState.state]);
 
     return (
-        <div className="map-app">
+        <div className="map-app plumber-route-screen">
             <main className="main-content">
                 <div className="map-view" ref={containerRef}></div>
-                
-                {pathInfo.distance > 0 && (
-                  <>
-                    <button
-                      className="btn btn-danger rounded-circle position-fixed"
-                      style={{
-                        bottom: '80px',
-                        right: '20px',
-                        width: '50px',
-                        height: '50px',
-                        zIndex: 1001,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                      onClick={() => setShowPathInfo(!showPathInfo)}
-                    >
-                      <i className="bi bi-map"></i>
-                    </button>
-                    <PathInfoOverlay />
-                  </>
-                )}
+
+                <motion.section
+                    className="plumber-map-topbar"
+                    initial={{ opacity: 0, y: -18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.38 }}
+                >
+                    <div className="plumber-map-shortcuts">
+                        <div className="plumber-map-shortcut-card">
+                            <span>Shortest road</span>
+                            <strong>{formatDistanceLabel(routeRoadDistanceKm || routeDistanceKm)}</strong>
+                        </div>
+                        <div className="plumber-map-shortcut-card">
+                            <span>ETA</span>
+                            <strong>{formatEtaLabel(etaMinutes)}</strong>
+                        </div>
+                    </div>
+                    <div className="plumber-map-algorithm-note">
+                        <i className="bi bi-diagram-3"></i>
+                        <div>
+                            <strong>Dijkstra shortest path</strong>
+                            <span>
+                                {routeReady
+                                    ? `Bright route line shows the least-distance connected road path.${routeApproachDistanceKm > 0.001 ? ' Dashed red line marks the final exact incident offset.' : ''}`
+                                    : 'Waiting for a valid route so the shortest connected path can be highlighted.'}
+                            </span>
+                        </div>
+                    </div>
+                </motion.section>
 
                 {isLoading && (
                     <div className="loading-overlay">
-                        <div className="spinner-border text-primary" role="status">
-                            <span className="visually-hidden">Loading...</span>
-                        </div>
+                        <motion.div
+                            className="plumber-map-loading-card"
+                            initial={{ opacity: 0, scale: 0.96 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                        >
+                            <div className="spinner-border text-primary" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                            </div>
+                            <h3>Syncing route workspace</h3>
+                            <p>Loading job details, nearby landmarks, and the incident route.</p>
+                        </motion.div>
                     </div>
                 )}
 
-                <div className="action-panel">
-                    <button 
-                        className="btn-secondary"
-                        onClick={() => navigate('/plumber/requests')}
-                    >
-                        <i className="bi bi-arrow-left"></i>
-                        Back to Reports
-                    </button>
-                </div>
+                {error && !isLoading && (
+                    <div className="plumber-map-error" role="alert">
+                        <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                        {error}
+                    </div>
+                )}
             </main>
         </div>
     );

@@ -1,1023 +1,382 @@
-/* Base Layout */
-.ar-container {
-    padding: 0.8rem;
-    padding-bottom: 70px; /* Reduced padding for mobile */
-    background: linear-gradient(to bottom, #f8f9fa, #fff);
-    min-height: calc(100vh - 56px); /* Adjusted for mobile header */
-    transition: all 0.3s ease;
+body.role-plumber .ar-container {
+    max-width: 960px;
+    margin: 0 auto;
 }
 
-/* Header Styling */
-.ar-header {
-    padding: 0.8rem;
-    border-radius: 10px;
-    margin-bottom: 1rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    transition: transform 0.3s ease;
-}
-
-.ar-header:hover {
-    transform: translateY(-2px);
-}
-
-.ar-header h1 {
-    font-size: 1.2rem;
-    margin: 0;
-    color: #2c3e50;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-weight: 600;
-}
-
-.ar-header i {
-    color: #0d6efd;
-    font-size: 1.4rem;
-}
-
-.ar-count {
-    background: linear-gradient(135deg, #0d6efd, #0099ff);
-    color: #fff;
-    padding: 0.4rem 0.8rem;
-    border-radius: 25px;
-    font-size: 0.8rem;
-    font-weight: 500;
-    box-shadow: 0 2px 8px rgba(13, 110, 253, 0.2);
-    transition: all 0.3s ease;
-}
-
-.ar-count:hover {
-    transform: scale(1.05);
-    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.3);
-}
-
-/* Card Grid Layout */
-.ar-grid {
+body.role-plumber .ar-header {
     display: grid;
-    gap: 0.8rem;
-    grid-template-columns: repeat(2, 1fr); /* Two columns by default */
-    padding: 0.5rem;
-}
-
-/* Card Styling */
-.ar-card {
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-    overflow: hidden;
-    transition: all 0.3s ease;
-    border: 1px solid rgba(0,0,0,0.05);
-    margin-bottom: 0.8rem;
-    position: relative;
-    padding-bottom: 44px; /* Space for buttons */
-}
-
-.ar-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-}
-
-.ar-card-header {
-    padding: 0.8rem;
-    border-bottom: 1px solid #eef2f7;
-    background: linear-gradient(to right, #f8f9fa, #fff);
-}
-
-.ar-client-info h2 {
-    font-size: 1rem;
-    color: #2c3e50;
-    margin-bottom: 0.3rem;
-    font-weight: 600;
-}
-
-.ar-service-badge {
-    background: linear-gradient(135deg, #e7f1ff, #f0f7ff);
-    color: #0d6efd;
-    padding: 0.3rem 0.8rem;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-}
-
-.ar-service-type {
-    font-size: 0.75rem;
-    color: #0d6efd;
-    font-weight: 500;
-}
-
-.ar-label {
-    color: #666;
-    font-size: 0.75rem;
-    min-width: 60px;
-}
-
-.ar-value {
-    font-size: 0.75rem;
-    color: #333;
-}
-
-.ar-card-actions {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    display: flex;
-    gap: 0.5rem;
-    padding: 0.5rem;
-    background: #f8f9fa;
-    border-top: 1px solid #eee;
-    background: white !important;
-    padding: 0.75rem !important;
-    gap: 0.75rem !important;
-}
-
-.ar-btn-details,
-.ar-btn-complete {
-    flex: 1;
-    height: 32px;
-    font-size: 0.75rem;
-    padding: 0 0.5rem;
-}
-
-.ar-btn-details {
-    background: #0d6efd !important;
-    color: white !important;
-    font-weight: 500 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
-    border-radius: 6px !important;
-}
-
-.ar-btn-details:hover {
-    background: #0b5ed7 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-}
-
-.ar-btn-complete {
-    background: #198754 !important;
-    font-weight: 500 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
-    border-radius: 6px !important;
-}
-
-.ar-btn-complete:hover {
-    background: #157347 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-}
-
-/* Info Rows */
-.ar-info-row {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0;
-    color: #6c757d;
-    transition: color 0.2s ease;
-    font-size: 0.85rem;
-}
-
-.ar-info-row:hover {
-    color: #2c3e50;
-}
-
-.ar-info-row i {
-    color: #0d6efd;
-    font-size: 1rem;
-}
-
-/* Action Buttons */
-.ar-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-    padding: 0.8rem;
-    background: #f8f9fa;
-}
-
-.ar-btn {
-    padding: 0.6rem;
-    border-radius: 8px;
-    border: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    transition: all 0.3s ease;
-    cursor: pointer;
-}
-
-.ar-btn-location {
-    background: #e7f1ff;
-    color: #0d6efd;
-}
-
-.ar-btn-location:hover {
-    background: #0d6efd;
-    color: #fff;
-    transform: translateY(-2px);
-}
-
-.ar-btn-call {
-    background: #d1e7dd;
-    color: #198754;
-}
-
-.ar-btn-call:hover {
-    background: #198754;
-    color: #fff;
-    transform: translateY(-2px);
-}
-
-/* Loading State */
-.ar-loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 50vh;
-    gap: 1rem;
-}
-
-.ar-spinner {
-    width: 36px;
-    height: 36px;
-    border: 4px solid #f3f3f3;
-    border-top: 4px solid #0d6efd;
-    border-radius: 50%;
-    animation: ar-spin 1s linear infinite;
-    border-width: 3px;
-}
-
-/* Empty State */
-.ar-empty {
-    text-align: center;
-    padding: 2rem 1rem;
-    color: #6c757d;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-}
-
-.ar-empty i {
-    font-size: 2.5rem;
-    color: #0d6efd;
-    opacity: 0.5;
-}
-
-.ar-empty h2 {
-    font-size: 1.1rem;
-    color: #2c3e50;
-    margin: 0;
-}
-
-.ar-empty p {
-    font-size: 0.85rem;
-}
-
-/* Animations */
-@keyframes ar-spin {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
-}
-
-/* Responsive Design */
-@media (max-width: 320px) {
-    .ar-container {
-        padding: 0.6rem;
-    }
-
-    .ar-header h1 {
-        font-size: 1.1rem;
-    }
-
-    .ar-count {
-        font-size: 0.75rem;
-    }
-
-    .ar-btn {
-        font-size: 0.8rem;
-    }
-
-    .ar-card-header {
-        padding: 0.6rem;
-    }
-
-    .ar-client-info h2 {
-        font-size: 0.9rem;
-    }
-
-    .ar-service-badge {
-        font-size: 0.7rem;
-        padding: 0.2rem 0.6rem;
-    }
-
-    .ar-contact-chip {
-        font-size: 0.75rem;
-        padding: 0.3rem 0.6rem;
-    }
-
-    .ar-description {
-        font-size: 0.75rem;
-    }
-}
-
-@media (max-width: 768px) {
-    .ar-container {
-        padding: 0.8rem;
-    }
-
-    .ar-header {
-        padding: 1rem;
-        margin-bottom: 1rem;
-    }
-
-    .ar-header h1 {
-        font-size: 1.2rem;
-    }
-
-    .ar-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .ar-card {
-        margin-bottom: 1rem;
-    }
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-    .ar-card,
-    .ar-header,
-    .ar-count,
-    .ar-btn {
-        transition: none;
-    }
-
-    .ar-spinner {
-        animation: none;
-    }
-}
-
-/* Touch Targets */
-.ar-btn,
-.ar-card,
-.expand-button {
-    min-height: 44px; /* Minimum touch target size */
-}
-
-/* Optimize for larger screens */
-@media (min-width: 768px) {
-    .ar-grid {
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    }
-
-    .ar-container {
-        padding: 1rem;
-    }
-}
-
-/* Additional Mobile Optimizations */
-.ar-meta-info {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    margin-top: 0.3rem;
-}
-
-.ar-date {
-    font-size: 0.7rem;
-    color: #666;
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-}
-
-.ar-date i {
-    font-size: 0.8rem;
-    color: #0d6efd;
-}
-
-.ar-contact-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    background: #e7f1ff;
-    color: #0d6efd;
-    padding: 0.4rem 0.8rem;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    text-decoration: none;
-    margin-bottom: 0.5rem;
-}
-
-.ar-contact-chip i {
-    font-size: 0.9rem;
-}
-
-.ar-description {
-    font-size: 0.8rem;
-    color: #666;
-    margin: 0.5rem 0;
-    line-height: 1.4;
-}
-
-.ar-proof-image {
-    margin: 0.5rem 0;
-    border-radius: 8px;
-    overflow: hidden;
-    max-height: 200px;
-}
-
-.ar-proof-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.ar-preview {
-    padding: 0.6rem;
-}
-
-.ar-details {
-    padding: 0.8rem;
-    background: #f8f9fa;
-    border-top: 1px solid #eee;
-}
-
-.ar-contact-section {
-    margin-bottom: 0.5rem;
-}
-
-/* Compact the action buttons */
-.ar-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-}
-
-.ar-btn {
-    padding: 0.5rem;
-    font-size: 0.8rem;
-    min-height: 36px;
-}
-
-.ar-btn i {
-    font-size: 0.9rem;
-}
-
-/* Modal Styles */
-.ar-modal-content {
-    padding: 0.5rem;
-}
-
-.ar-modal-section {
-    margin-bottom: 1rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid #eee;
-}
-
-.ar-modal-section:last-child {
-    border-bottom: none;
+    gap: var(--plumber-space-md);
     margin-bottom: 0;
 }
 
-.ar-modal-section h6 {
-    color: #6c757d;
-    font-size: 0.85rem;
-    margin-bottom: 0.5rem;
+body.role-plumber .ar-topline {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--plumber-space-md);
 }
 
-.ar-modal-client,
-.ar-modal-contact,
-.ar-modal-service {
+body.role-plumber .ar-title-block h1 {
+    margin-top: 0;
+}
+
+body.role-plumber .ar-header-actions {
+    margin-left: auto;
+    gap: var(--plumber-space-sm);
+    justify-content: flex-end;
+}
+
+body.role-plumber .ar-list {
+    display: grid;
+    gap: var(--plumber-space-sm);
+}
+
+body.role-plumber .ar-list-item {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    gap: var(--plumber-space-sm);
+    padding: 16px;
+    border-radius: var(--plumber-radius-lg);
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.05);
+    transition: 0.25s ease;
+}
+
+body.role-plumber .ar-list-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 22px rgba(15, 23, 42, 0.08);
+}
+
+body.role-plumber .ar-card-header {
+    padding: 0;
+    border-bottom: none;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--plumber-space-sm);
+    min-width: 0;
+}
+
+body.role-plumber .ar-client-info h2 {
+    margin: 0;
+    color: var(--plumber-text);
+    font-size: clamp(1.65rem, 2vw, 2rem);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+body.role-plumber .ar-client-info.compact {
+    min-width: 0;
+    width: 100%;
+}
+
+body.role-plumber .ar-report-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0;
+    color: var(--plumber-muted);
+    font-size: var(--plumber-text-caption);
+    font-weight: 600;
+}
+
+body.role-plumber .ar-row-heading {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.3rem;
-    font-size: 0.9rem;
+    gap: 12px;
+    flex-wrap: wrap;
 }
 
-.ar-modal-client i,
-.ar-modal-contact i,
-.ar-modal-service i {
-    color: #0d6efd;
-    font-size: 1rem;
+body.role-plumber .ar-row-meta {
+    margin: 2px 0 0;
+    color: var(--plumber-muted);
+    font-size: var(--plumber-text-body-small);
+    line-height: 1.35;
 }
 
-.ar-modal-description {
-    font-size: 0.85rem;
-    color: #666;
-    margin-top: 0.5rem;
-    line-height: 1.4;
-}
-
-.ar-modal-image {
-    border-radius: 8px;
-    overflow: hidden;
-    max-height: 200px;
-}
-
-.ar-modal-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.ar-btn-details {
-    background: #f8f9fa;
-    color: #0d6efd;
-    width: 100%;
-}
-
-.ar-btn-details:hover {
-    background: #e7f1ff;
-    transform: translateY(-2px);
-}
-
-/* Mobile Optimizations for Modal */
-@media (max-width: 768px) {
-    .modal-dialog {
-        margin: 1rem;
-    }
-    
-    .modal-body {
-        padding: 1rem;
-    }
-    
-    .ar-modal-section h6 {
-        font-size: 0.8rem;
-    }
-    
-    .ar-modal-client,
-    .ar-modal-contact,
-    .ar-modal-service {
-        font-size: 0.85rem;
-    }
-    
-    .ar-modal-description {
-        font-size: 0.8rem;
-    }
-}
-
-/* Mobile-First Modal Styles */
-.modal-dialog {
-    margin: 0.5rem !important;
-    max-width: calc(100% - 1rem) !important;
-}
-
-.modal-content {
-    border-radius: 12px !important;
-    border: none !important;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.1) !important;
-}
-
-.modal-header {
-    padding: 0.75rem 1rem !important;
-    border-bottom: 1px solid #eee !important;
-}
-
-.modal-header .modal-title {
-    font-size: 1rem !important;
-    font-weight: 600 !important;
-}
-
-.modal-header .btn-close {
-    padding: 0.5rem !important;
-    margin: -0.5rem -0.5rem -0.5rem auto !important;
-}
-
-.ar-modal-content {
-    padding: 0 !important;
-}
-
-.ar-modal-section {
-    padding: 0.75rem 1rem !important;
-    border-bottom: 1px solid #eee !important;
-}
-
-.ar-modal-section:last-child {
-    border-bottom: none !important;
-}
-
-.ar-modal-section h6 {
-    color: #6c757d !important;
-    font-size: 0.75rem !important;
-    margin-bottom: 0.5rem !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.5px !important;
-}
-
-.ar-modal-client,
-.ar-modal-contact,
-.ar-modal-service {
-    font-size: 0.875rem !important;
-    margin-bottom: 0.25rem !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 0.5rem !important;
-}
-
-.ar-modal-client i,
-.ar-modal-contact i,
-.ar-modal-service i {
-    font-size: 1rem !important;
-    color: #0d6efd !important;
-    width: 20px !important;
-    text-align: center !important;
-}
-
-.ar-modal-description {
-    font-size: 0.8rem !important;
-    color: #666 !important;
-    margin: 0.5rem 0 0 1.75rem !important;
-    line-height: 1.4 !important;
-}
-
-.ar-modal-image {
-    margin: 0.5rem 0 0 0 !important;
-    border-radius: 8px !important;
-    overflow: hidden !important;
-    max-height: 180px !important;
-}
-
-.modal-footer {
-    padding: 0.75rem !important;
-    border-top: 1px solid #eee !important;
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 0.5rem !important;
-}
-
-.modal-footer .ar-btn {
-    margin: 0 !important;
-    padding: 0.5rem !important;
-    font-size: 0.8rem !important;
-    height: 36px !important;
-}
-
-/* Extra Small Devices */
-@media (max-width: 320px) {
-    .modal-header {
-        padding: 0.5rem 0.75rem !important;
-    }
-
-    .modal-header .modal-title {
-        font-size: 0.9rem !important;
-    }
-
-    .ar-modal-section {
-        padding: 0.5rem 0.75rem !important;
-    }
-
-    .ar-modal-client,
-    .ar-modal-contact,
-    .ar-modal-service {
-        font-size: 0.8rem !important;
-    }
-
-    .ar-modal-description {
-        font-size: 0.75rem !important;
-    }
-
-    .modal-footer .ar-btn {
-        font-size: 0.75rem !important;
-        height: 32px !important;
-    }
-
-    .ar-label {
-        font-size: 0.65rem;
-    }
-
-    .ar-value {
-        font-size: 0.7rem;
-    }
-}
-
-/* TikTok-style Modal Overrides */
-.ar-tiktok-modal .modal-dialog {
-    margin: 0 !important;
-    max-width: 100% !important;
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-}
-
-.ar-tiktok-modal .modal-content {
-    border-radius: 20px 20px 0 0 !important;
-    border: none !important;
-    max-height: 85vh !important;
-    overflow-y: auto !important;
-}
-
-.ar-tiktok-modal .modal-header {
-    padding: 0.75rem !important;
-    position: relative !important;
-    text-align: center !important;
-    border-bottom: none !important;
-}
-
-.ar-tiktok-modal .modal-title {
-    font-size: 0.9rem !important;
-    width: 100% !important;
-    text-align: center !important;
-}
-
-.ar-tiktok-modal .btn-close {
-    position: absolute !important;
-    right: 0.5rem !important;
-    top: 0.5rem !important;
-    padding: 0.5rem !important;
-    font-size: 0.8rem !important;
-}
-
-.ar-tiktok-modal .ar-modal-section {
-    padding: 0.5rem 1rem !important;
-    margin-bottom: 0.5rem !important;
-}
-
-.ar-tiktok-modal .ar-modal-section h6 {
-    font-size: 0.7rem !important;
-    margin-bottom: 0.4rem !important;
-}
-
-.ar-tiktok-modal .ar-modal-client,
-.ar-tiktok-modal .ar-modal-service {
-    font-size: 0.8rem !important;
-    padding: 0.3rem 0 !important;
-}
-
-.ar-tiktok-modal .ar-modal-description {
-    font-size: 0.75rem !important;
-    margin: 0.3rem 0 !important;
-    padding: 0 0.5rem !important;
-}
-
-.ar-tiktok-modal .ar-modal-image {
-    max-height: 150px !important;
-    margin: 0.5rem 0 !important;
-}
-
-.ar-tiktok-modal .modal-footer {
-    padding: 0.5rem !important;
-    border-top: none !important;
-}
-
-.ar-tiktok-modal .ar-btn {
-    height: 32px !important;
-    font-size: 0.75rem !important;
-    border-radius: 16px !important;
-}
-
-/* Drag indicator */
-.ar-tiktok-modal .modal-header::before {
-    content: '';
-    position: absolute;
-    top: 0.3rem;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 36px;
-    height: 4px;
-    background-color: #dee2e6;
-    border-radius: 2px;
-}
-
-/* Accomplish Form Styles */
-.ar-accomplish-form {
-    padding: 1rem;
-}
-
-.ar-form-group {
-    margin-bottom: 1.2rem;
-}
-
-.ar-form-group label {
-    display: block;
-    font-size: 0.85rem;
-    color: #666;
-    margin-bottom: 0.5rem;
-    font-weight: 500;
-}
-
-.ar-time-input,
-.ar-date-input {
-    width: 100%;
-    padding: 0.6rem;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    font-size: 0.9rem;
-}
-
-.ar-file-upload {
-    position: relative;
-    border: 2px dashed #ddd;
-    border-radius: 8px;
-    padding: 1rem;
-    text-align: center;
-    background: #f8f9fa;
+body.role-plumber .ar-card-header.row-style {
     cursor: pointer;
 }
 
-.ar-file-input {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    cursor: pointer;
-}
-
-.ar-upload-placeholder {
-    color: #999;
-    font-size: 0.9rem;
-}
-
-.ar-btn-submit {
-    width: 100%;
-    background: #0d6efd;
-    color: white;
-    padding: 0.75rem;
-    border-radius: 8px;
-    font-weight: 500;
+body.role-plumber .ar-label {
+    color: var(--plumber-muted);
+    font-size: var(--plumber-text-label-caps);
+    font-weight: 700;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
-/* Small screens */
-@media (max-width: 480px) {
-    .ar-grid {
-        grid-template-columns: 1fr; /* Single column on very small screens */
-    }
+body.role-plumber .ar-value {
+    color: var(--plumber-text);
+    font-size: var(--plumber-text-body);
+    line-height: 1.5;
 }
 
-.ar-info-container {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
+body.role-plumber .ar-card-actions {
+    display: flex;
+    gap: var(--plumber-space-sm);
+    padding: 0;
+    width: 100%;
 }
 
-.ar-info-row {
+body.role-plumber .ar-card-actions.compact {
+    gap: var(--plumber-space-sm);
+}
+
+body.role-plumber .ar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    border: none;
+    border-radius: 22px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: 0.2s ease;
+}
+
+body.role-plumber .ar-btn-details {
+    background: #ffffff;
+    color: #ef4444;
+    border: 1px solid #f87171;
+}
+
+body.role-plumber .ar-btn-complete,
+body.role-plumber .ar-btn-submit {
+    background: #22c55e;
+    color: #ffffff;
+}
+
+body.role-plumber .row-button {
+    flex: 1 1 0;
+    min-width: 0;
+    border-radius: 999px;
+}
+
+body.role-plumber .row-button-outline {
+    background: #ffffff;
+    color: #ef4444;
+    border: 1px solid #f87171;
+}
+
+body.role-plumber .ar-btn:hover {
+    transform: translateY(-1px);
+}
+
+body.role-plumber .ar-empty,
+body.role-plumber .ar-loading-screen,
+body.role-plumber .ar-error-screen {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    align-items: center;
+    gap: var(--plumber-space-lg);
+    text-align: center;
 }
 
-.ar-label {
-    color: #666;
-    font-size: 0.7rem;
-    font-weight: 500;
+body.role-plumber .ar-empty i,
+body.role-plumber .ar-error-screen i {
+    font-size: var(--plumber-empty-icon-size);
+    color: var(--plumber-accent);
 }
 
-.ar-value {
-    font-size: 0.75rem;
-    color: #333;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+body.role-plumber .ar-empty {
+    margin-top: 32px;
 }
 
-/* Updated Modal Styles */
-.ar-modal-info-grid {
+body.role-plumber .ar-empty h2 {
+    margin: 0;
+    font-size: var(--plumber-text-section-title);
+}
+
+body.role-plumber .ar-empty p {
+    margin: 0;
+    font-size: var(--plumber-text-body);
+    line-height: 1.6;
+}
+
+body.role-plumber .ar-loading-screen .spinner {
+    width: 46px;
+    height: 46px;
+    border: 4px solid #dbeafe;
+    border-top-color: var(--plumber-primary);
+    border-radius: 50%;
+    animation: plumber-accepted-spin 0.9s linear infinite;
+}
+
+body.role-plumber .ar-tiktok-modal .modal-dialog {
+    margin: 0;
+    max-width: 100%;
+    position: fixed;
+    inset: auto 0 0 0;
+}
+
+body.role-plumber .ar-tiktok-modal .modal-content {
+    border: none;
+    border-radius: var(--plumber-radius-lg) var(--plumber-radius-lg) 0 0;
+    max-height: 86vh;
+    overflow-y: auto;
+    box-shadow: 0 -18px 40px rgba(15, 23, 42, 0.18);
+}
+
+body.role-plumber .ar-tiktok-modal .modal-header,
+body.role-plumber .ar-tiktok-modal .modal-body,
+body.role-plumber .ar-tiktok-modal .modal-footer {
+    border: none;
+}
+
+body.role-plumber .ar-tiktok-modal .modal-header {
+    padding: var(--plumber-space-lg) var(--plumber-space-lg) var(--plumber-space-md);
+}
+
+body.role-plumber .ar-tiktok-modal .modal-title {
+    font-size: var(--plumber-text-section-title);
+    font-weight: 700;
+    color: var(--plumber-text);
+}
+
+body.role-plumber .ar-modal-info-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    padding: 1rem;
+    gap: var(--plumber-space-md);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.ar-modal-info-item {
-    display: flex;
-    flex-direction: column;
+body.role-plumber .ar-modal-info-item {
+    display: grid;
     gap: 0.3rem;
 }
 
-.ar-modal-label {
-    font-size: 0.7rem;
-    color: #666;
-    font-weight: 500;
+body.role-plumber .ar-modal-label {
+    color: var(--plumber-muted);
+    font-size: var(--plumber-text-label-caps);
+    font-weight: 700;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
-.ar-modal-value {
-    font-size: 0.85rem;
-    color: #333;
+body.role-plumber .ar-modal-value {
+    color: var(--plumber-text);
+    font-size: var(--plumber-text-body);
+    line-height: 1.5;
 }
 
-.ar-modal-description {
-    padding: 1rem;
-    border-top: 1px solid #eee;
+body.role-plumber .ar-modal-description,
+body.role-plumber .ar-modal-image-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
 }
 
-.ar-modal-description p {
-    margin-top: 0.5rem;
-    font-size: 0.85rem;
-    color: #333;
-    line-height: 1.4;
-}
-
-.ar-modal-image-section {
-    padding: 1rem;
-    border-top: 1px solid #eee;
-}
-
-.ar-modal-image {
-    margin-top: 0.5rem;
-    border-radius: 8px;
+body.role-plumber .ar-modal-image {
+    margin-top: 0.6rem;
     overflow: hidden;
-    max-height: 200px;
+    border-radius: var(--plumber-radius-md);
 }
 
-.ar-modal-image img {
+body.role-plumber .ar-modal-image img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
+    display: block;
 }
 
-.modal-footer {
-    justify-content: center !important;
-}
-
-.ar-btn-location {
-    width: 80% !important;
-    height: 40px !important;
-}
-
-/* Small screen adjustments */
-@media (max-width: 320px) {
-    .ar-modal-info-grid {
-        gap: 0.8rem;
-        padding: 0.8rem;
-    }
-    .ar-modal-value {
-        font-size: 0.8rem;
-    }
-    .ar-modal-description p {
-        font-size: 0.8rem;
-    }
-}
-
-/* Add these styles to your accept-report.css file */
-.ar-plumber-info {
-    background-color: #f8f9fa;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-.ar-plumber-info h6 {
-    margin-bottom: 10px;
-    color: #495057;
-}
-
-.ar-plumber-info p {
-    margin-bottom: 5px;
-    font-size: 0.9rem;
-}
-
-.ar-textarea {
+body.role-plumber .ar-btn-location {
     width: 100%;
-    min-height: 100px;
-    padding: 8px;
-    border: 1px solid #ced4da;
-    border-radius: 4px;
-    resize: vertical;
+    background: #e0f2fe;
+    color: #0c4a6e;
 }
 
-/* Accept Report Modal - Prefix: acm- */
-.acm-tiktok-modal .modal-dialog {
-    margin: 0;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
+body.role-plumber .ar-accomplish-form {
+    display: grid;
+    gap: var(--plumber-space-md);
 }
 
-/* Add darker backdrop for plumber logout modal */
-.modal-backdrop {
-    background-color: rgba(0, 0, 0, 0.7) !important;
+body.role-plumber .ar-form-group label {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: var(--plumber-muted);
+    font-size: var(--plumber-text-body);
+    font-weight: 600;
 }
 
-.modal-backdrop.show {
-    opacity: 1 !important;
+body.role-plumber .ar-time-input,
+body.role-plumber .ar-date-input {
+    width: 100%;
+    min-height: 56px;
+    border-radius: var(--plumber-radius-md);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    padding: 0.75rem 0.9rem;
+    font-size: var(--plumber-text-body);
 }
 
-/* Enhance modal visibility against darker backdrop */
-.plm-modal-content {
-    box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2) !important;
+body.role-plumber .ar-file-upload {
+    position: relative;
+    border-radius: var(--plumber-radius-md);
+    border: 1px dashed rgba(29, 78, 216, 0.28);
+    background: #eff6ff;
+    padding: var(--plumber-info-card-padding);
+    text-align: center;
 }
 
-.acm-tiktok-modal .modal-content {
-    border-radius: 20px 20px 0 0;
+body.role-plumber .ar-file-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+body.role-plumber .ar-upload-placeholder {
+    color: var(--plumber-primary);
+    font-weight: 600;
+}
+
+body.role-plumber .spin {
+    animation: plumber-accepted-spin 0.9s linear infinite;
+}
+
+@keyframes plumber-accepted-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+    body.role-plumber .ar-topline {
+        align-items: flex-start;
+    }
+
+    body.role-plumber .ar-list-item {
+        padding: 14px;
+    }
+
+    body.role-plumber .ar-client-info h2 {
+        font-size: 1.2rem;
+    }
+
+    body.role-plumber .ar-modal-info-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    body.role-plumber .ar-topline {
+        gap: var(--plumber-space-sm);
+    }
+
+    body.role-plumber .ar-header-actions {
+        flex-wrap: wrap;
+    }
+
+    body.role-plumber .ar-card-actions.compact {
+        width: 100%;
+    }
+
+    body.role-plumber .row-button {
+        flex: 1;
+        min-width: 0;
+    }
+
+    body.role-plumber .ar-row-heading {
+        align-items: baseline;
+        gap: 8px;
+    }
 }

@@ -1,0 +1,402 @@
+:root {
+    --app-font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --admin-bg: #eef4fb;
+    --admin-surface: rgba(255, 255, 255, 0.92);
+    --admin-border: rgba(15, 23, 42, 0.08);
+    --admin-shadow: 0 24px 48px rgba(15, 23, 42, 0.08);
+    --admin-primary: #1d4ed8;
+    --admin-primary-dark: #163cab;
+    --admin-text: #102039;
+    --admin-muted: #5b6b86;
+    --plumber-bg: #f4f7fb;
+    --plumber-surface: #ffffff;
+    --plumber-border: rgba(15, 23, 42, 0.08);
+    --plumber-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+    --plumber-primary: #1d4ed8;
+    --plumber-primary-dark: #163cab;
+    --plumber-accent: #f59e0b;
+    --plumber-text: #122033;
+    --plumber-muted: #637186;
+    --plumber-screen-padding: 16px;
+    --plumber-screen-padding-small: 12px;
+    --plumber-space-xs: 4px;
+    --plumber-space-sm: 8px;
+    --plumber-space-md: 12px;
+    --plumber-space-lg: 16px;
+    --plumber-space-xl: 20px;
+    --plumber-space-xxl: 24px;
+    --plumber-radius-sm: 10px;
+    --plumber-radius-md: 14px;
+    --plumber-radius-lg: 18px;
+    --plumber-radius-xl: 24px;
+    --plumber-stroke-thin: 1px;
+    --plumber-button-height-small: 40px;
+    --plumber-button-height: 44px;
+    --plumber-button-height-large: 48px;
+    --plumber-button-padding-x: 16px;
+    --plumber-chip-height: 36px;
+    --plumber-chip-height-large: 40px;
+    --plumber-chip-padding-x: 12px;
+    --plumber-stat-card-height: 64px;
+    --plumber-info-card-padding: 12px;
+    --plumber-report-card-padding: 14px;
+    --plumber-group-card-padding: 8px;
+    --plumber-hero-icon-size: 132px;
+    --plumber-profile-avatar-size: 84px;
+    --plumber-empty-icon-size: 56px;
+    --plumber-report-image-height: 160px;
+    --plumber-profile-header-height: 230px;
+    --plumber-map-top-card-padding: 16px;
+    --plumber-map-bottom-panel-height: 112px;
+    --plumber-icon-xs: 14px;
+    --plumber-icon-sm: 18px;
+    --plumber-icon-md: 20px;
+    --plumber-icon-lg: 24px;
+    --plumber-icon-xl: 32px;
+    --plumber-bottom-nav-height: 56px;
+    --plumber-bottom-nav-icon-size: 24px;
+    --plumber-bottom-nav-text-size: 12px;
+    --plumber-bottom-nav-active-width: 72px;
+    --plumber-bottom-nav-active-height: 48px;
+    --plumber-fab-size: 48px;
+    --plumber-text-screen-title: 22px;
+    --plumber-text-section-title: 18px;
+    --plumber-text-card-title: 16px;
+    --plumber-text-body: 14px;
+    --plumber-text-body-small: 13px;
+    --plumber-text-caption: 12px;
+    --plumber-text-label-caps: 11px;
+    --plumber-text-badge: 12px;
+    --success: #15803d;
+    --warning: #d97706;
+    --danger: #dc2626;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    min-height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--app-font);
+    color: #102039;
+    background: #f8fafc;
+}
+
+body.role-admin {
+    background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.09), transparent 26%),
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 24%),
+        linear-gradient(180deg, #f5f9ff 0%, #eef4fb 100%);
+}
+
+body.role-plumber {
+    background:
+        radial-gradient(circle at top center, rgba(37, 99, 235, 0.14), transparent 28%),
+        linear-gradient(180deg, #f7fbff 0%, #edf4ff 100%);
+}
+
+body.role-guest {
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+}
+
+a,
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+.app-shell {
+    min-height: 100vh;
+}
+
+body.role-admin .admin-page-shell {
+    min-height: calc(100vh - 78px);
+}
+
+body.role-admin .admin-page-content {
+    width: calc(100% - 280px);
+    margin-left: 280px;
+    padding: 1.75rem clamp(1rem, 2vw, 2.25rem) 2.5rem;
+}
+
+body.role-admin .admin-page-panel {
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 28px;
+    box-shadow: var(--admin-shadow);
+    backdrop-filter: blur(18px);
+}
+
+body.role-admin .admin-page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+body.role-admin .admin-page-title-group {
+    max-width: 720px;
+}
+
+body.role-admin .admin-page-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.1);
+    color: var(--admin-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-admin .admin-page-title {
+    margin: 0.9rem 0 0.35rem;
+    color: var(--admin-text);
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+    font-weight: 700;
+}
+
+body.role-admin .admin-page-description {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 1rem;
+    line-height: 1.65;
+}
+
+body.role-admin .admin-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+body.role-admin .admin-glass-card {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 20px;
+    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.06);
+    backdrop-filter: blur(16px);
+}
+
+body.role-admin .admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: var(--admin-primary);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+body.role-plumber .plumber-screen {
+    min-height: 100vh;
+    padding: 1rem var(--plumber-screen-padding) calc(var(--plumber-bottom-nav-height) + var(--plumber-space-lg));
+    color: var(--plumber-text);
+}
+
+body.role-plumber .plumber-screen-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--plumber-space-md);
+    margin-bottom: var(--plumber-space-lg);
+}
+
+body.role-plumber .plumber-screen-title {
+    min-width: 0;
+}
+
+body.role-plumber .plumber-screen-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: var(--plumber-chip-height-large);
+    padding: 0 var(--plumber-chip-padding-x);
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.1);
+    color: var(--plumber-primary);
+    font-size: var(--plumber-text-badge);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-plumber .plumber-screen-title h1 {
+    margin: var(--plumber-space-lg) 0 var(--plumber-space-sm);
+    font-size: var(--plumber-text-screen-title);
+    font-weight: 700;
+    color: var(--plumber-text);
+    line-height: 1.2;
+}
+
+body.role-plumber .plumber-screen-title p {
+    margin: 0;
+    color: var(--plumber-muted);
+    max-width: 34rem;
+    font-size: var(--plumber-text-body);
+    line-height: 1.6;
+}
+
+body.role-plumber .plumber-screen-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--plumber-space-md);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+body.role-plumber .plumber-screen-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: var(--plumber-chip-height-large);
+    padding: 0 var(--plumber-chip-padding-x);
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.14);
+    color: #9a6700;
+    font-size: var(--plumber-text-badge);
+    font-weight: 700;
+}
+
+body.role-plumber .plumber-screen-ghost {
+    border: 1px solid rgba(29, 78, 216, 0.16);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--plumber-primary);
+    border-radius: 999px;
+    min-height: var(--plumber-button-height);
+    padding: 0 var(--plumber-button-padding-x);
+    font-size: var(--plumber-text-body);
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+body.role-plumber .plumber-screen-ghost:hover {
+    background: rgba(29, 78, 216, 0.08);
+    transform: translateY(-1px);
+}
+
+body.role-plumber .plumber-summary-card {
+    background: #f7f7f7;
+    border: 1px solid var(--plumber-border);
+    border-radius: var(--plumber-radius-lg);
+    box-shadow: var(--plumber-shadow);
+    padding: var(--plumber-group-card-padding);
+    margin-bottom: var(--plumber-space-lg);
+}
+
+body.role-plumber .plumber-summary-grid {
+    display: grid;
+    gap: var(--plumber-space-sm);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body.role-plumber .plumber-summary-stat {
+    min-height: var(--plumber-stat-card-height);
+    padding: var(--plumber-space-sm) var(--plumber-info-card-padding);
+    border-radius: var(--plumber-radius-md);
+    background: #eff2f4;
+    border: 1px solid #d8dee3;
+}
+
+body.role-plumber .plumber-summary-stat span {
+    display: block;
+    color: var(--plumber-muted);
+    font-size: var(--plumber-text-label-caps);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+body.role-plumber .plumber-summary-stat strong {
+    display: block;
+    margin-top: var(--plumber-space-xs);
+    color: var(--plumber-text);
+    font-size: var(--plumber-text-card-title);
+    line-height: 1.2;
+}
+
+body.role-plumber .plumber-empty-card,
+body.role-plumber .plumber-loading-card,
+body.role-plumber .plumber-error-card {
+    background: var(--plumber-surface);
+    border: 1px solid var(--plumber-border);
+    border-radius: var(--plumber-radius-lg);
+    box-shadow: var(--plumber-shadow);
+    padding: var(--plumber-space-xl);
+    text-align: center;
+}
+
+@media (max-width: 991px) {
+    body.role-admin .admin-page-content {
+        width: 100%;
+        margin-left: 0;
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 768px) {
+    body.role-plumber .plumber-screen {
+        padding-top: 1rem;
+    }
+
+    body.role-plumber .plumber-screen-header {
+        flex-direction: column;
+    }
+
+    body.role-plumber .plumber-screen-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    body.role-plumber .plumber-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--plumber-space-sm);
+    }
+
+    body.role-plumber .plumber-summary-card {
+        padding: var(--plumber-group-card-padding);
+    }
+}
+
+@media (max-width: 480px) {
+    body.role-plumber .plumber-screen {
+        padding-left: var(--plumber-screen-padding-small);
+        padding-right: var(--plumber-screen-padding-small);
+        padding-top: var(--plumber-screen-padding-small);
+        padding-bottom: calc(var(--plumber-bottom-nav-height) + var(--plumber-space-lg));
+    }
+
+    body.role-plumber .plumber-screen-actions {
+        gap: var(--plumber-space-sm);
+    }
+
+    body.role-plumber .plumber-summary-stat span {
+        font-size: 10px;
+    }
+
+    body.role-plumber .plumber-summary-stat strong {
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 360px) {
+    body.role-plumber .plumber-summary-grid {
+        grid-template-columns: 1fr;
+    }
+}

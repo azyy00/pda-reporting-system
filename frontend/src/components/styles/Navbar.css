@@ -1,225 +1,162 @@
-/* Sticky navbar styles */
-.custom-navbar {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 1030 !important;
-    background-color: white !important;
-    transition: box-shadow 0.3s ease !important;
+body.role-admin .custom-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 1200;
+    padding: 0.85rem 1.4rem;
+    background: rgba(10, 22, 44, 0.92) !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
 }
 
-.custom-navbar.scrolled {
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1) !important;
+body.role-admin .custom-navbar .navbar-brand {
+    gap: 0.9rem;
 }
 
-/* Adjust the top margin of the ReportNav to account for sticky navbar */
-.rn-sidebar {
-    top: 56px !important; /* Adjust this value based on your navbar height */
+body.role-admin .custom-navbar .navbar-logo {
+    width: 46px;
+    height: 46px;
+    padding: 0.35rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 10px 20px rgba(15, 23, 42, 0.12);
 }
 
-/* Admin Navbar specific styles */
-.admin-navbar {
-    padding: 0.5rem 1rem;
-    background: #fff;
-    transition: all 0.3s ease;
+body.role-admin .custom-navbar .brand-text {
+    color: #f8fafc;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
 }
 
-.admin-navbar.scrolled {
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+body.role-admin .custom-navbar .navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
 }
 
-.admin-navbar .navbar-brand {
-    margin: 0;
-    font-size: 1.1rem;
+body.role-admin .custom-navbar .navbar-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(96, 165, 250, 0.24);
 }
 
-.admin-navbar .navbar-logo {
-    width: 40px;
-    height: 40px;
+body.role-admin .custom-navbar .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.75rem 1rem;
+    border-radius: 999px;
+    color: rgba(241, 245, 249, 0.74) !important;
+    font-weight: 600;
+    transition: 0.2s ease;
 }
 
-.admin-navbar .nav-item-hover:hover {
-    color: #0d6efd;
+body.role-admin .custom-navbar .nav-link:hover,
+body.role-admin .custom-navbar .nav-link.active {
+    color: #ffffff !important;
+    background: rgba(96, 165, 250, 0.16);
 }
 
-.admin-navbar .nav-link.active {
-    color: #0d6efd !important;
+body.role-admin .custom-navbar .admin-profile-link {
+    gap: 0.7rem;
+    padding-right: 1.1rem;
 }
 
-/* Universal Logout Modal Styles */
-.logout-modal .modal-dialog {
-    position: fixed !important;
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-    margin: 0 !important;
-    width: 90% !important;
-    max-width: 400px !important;
+body.role-admin .custom-navbar .admin-profile-link-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.12);
+    color: #dbeafe;
+    font-size: 1rem;
 }
 
-.logout-modal .modal-content {
-    border-radius: 12px !important;
-    box-shadow: 0 5px 15px rgba(0,0,0,0.2) !important;
+body.role-admin .custom-navbar .admin-profile-link-copy {
+    display: grid;
+    line-height: 1.08;
 }
 
-.logout-modal .modal-header {
-    border: none !important;
-    padding: 1.5rem 1.5rem 0.5rem !important;
+body.role-admin .custom-navbar .admin-profile-link-copy strong {
+    color: inherit;
+    font-size: 0.88rem;
+    font-weight: 700;
 }
 
-.logout-modal .modal-body {
-    padding: 1rem 1.5rem !important;
-    text-align: center !important;
+body.role-admin .custom-navbar .admin-profile-link-copy small {
+    color: rgba(241, 245, 249, 0.62);
+    font-size: 0.72rem;
+    font-weight: 600;
 }
 
-.logout-modal .modal-body i {
-    font-size: 2.5rem !important;
-    margin-bottom: 1rem !important;
-    color: #dc3545 !important;
+body.role-admin .custom-navbar .logout-btn {
+    border-radius: 999px;
+    padding: 0.7rem 1rem;
+    font-weight: 700;
+    border-width: 1px;
 }
 
-.logout-modal .modal-body h4 {
-    font-size: 1.1rem !important;
-    margin-bottom: 0.75rem !important;
-}
-
-.logout-modal .modal-body p {
-    font-size: 0.9rem !important;
-    color: #6c757d !important;
-}
-
-.logout-modal .modal-footer {
-    border: none !important;
-    padding: 1rem 1.5rem 1.5rem !important;
-    justify-content: center !important;
-    gap: 0.5rem !important;
-}
-
-.logout-modal .modal-footer .btn {
-    padding: 0.5rem 1.5rem !important;
-    font-size: 0.9rem !important;
-}
-
-.logout-modal .btn-cancel {
-    background-color: #e9ecef !important;
-    color: #495057 !important;
-    border: none !important;
-}
-
-.logout-modal .btn-logout {
-    background-color: #dc3545 !important;
-    color: white !important;
-    border: none !important;
-}
-
-.logout-modal .btn-cancel:hover,
-.logout-modal .btn-logout:hover {
+body.role-admin .custom-navbar .logout-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
-/* Remove outline and modify hover states */
-.nav-link:focus,
-.navbar-toggler:focus,
-.btn:focus {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-.nav-link {
-    position: relative;
-    transition: color 0.3s ease;
-}
-
-.nav-link:hover {
-    color: var(--bs-primary) !important;
-}
-
-.nav-link.active {
-    color: var(--bs-primary) !important;
-    font-weight: 500;
-}
-
-.nav-link.active::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background-color: var(--bs-primary);
-}
-
-.navbar-brand:focus {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-.logout-btn:focus {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-/* Override Bootstrap's default focus styles */
-*:focus {
-    outline: none !important;
-    box-shadow: none !important;
-}
-
-/* Modal Styles - Single Source of Truth */
-.modal-wrapper {
+body.role-admin .admin-modal-wrapper {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 1055;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.75);
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(10px);
+    z-index: 2000;
 }
 
-.modal-container {
-    position: relative;
-    width: 90%;
-    max-width: 400px;
-    z-index: 1050;
+body.role-admin .admin-modal-container {
+    width: min(100%, 420px);
+    padding: 1rem;
 }
 
-.modal-content {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+body.role-admin .admin-modal-content {
+    background: #ffffff;
+    border-radius: 28px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 28px 56px rgba(15, 23, 42, 0.22);
+    overflow: hidden;
 }
 
-/* Admin Modal Styles - Single Source of Truth */
-.admin-modal-wrapper {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    z-index: 1055;
+body.role-admin .admin-modal-content .modal-header,
+body.role-admin .admin-modal-content .modal-body,
+body.role-admin .admin-modal-content .modal-footer {
+    border: none;
+    padding: 1.25rem 1.4rem;
+}
+
+body.role-admin .admin-modal-content .modal-header {
+    justify-content: flex-end;
+    padding-bottom: 0;
+}
+
+body.role-admin .admin-modal-content .modal-footer {
     display: flex;
-    align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.75);
+    gap: 0.75rem;
+    padding-top: 0.2rem;
 }
 
-.admin-modal-container {
-    position: relative;
-    width: 95%;
-    max-width: 320px;
-    margin: 0.5rem;
-    z-index: 1050;
+body.role-admin .admin-modal-content .btn {
+    min-width: 130px;
+    border-radius: 14px;
+    font-weight: 600;
 }
 
-.admin-modal-content {
-    background: white;
-    border-radius: 12px;
-    padding: 1.5rem;
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-}
+@media (max-width: 991px) {
+    body.role-admin .custom-navbar {
+        padding: 0.75rem 1rem;
+    }
 
-/* Remove all duplicate modal styles */
+    body.role-admin .custom-navbar .navbar-collapse {
+        margin-top: 0.9rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+}

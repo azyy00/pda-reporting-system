@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/approved-report.css'; // Updated import path
 import ReportNav from './ReportNav.js';
+import { resolveMediaSource } from '../utils/media.js';
+import { apiUrl } from '../utils/api.js';
 
 const ApprovedReports = () => {
     const [approvedReports, setApprovedReports] = useState([]);
@@ -21,20 +23,11 @@ const ApprovedReports = () => {
     const [selectedReport, setSelectedReport] = useState(null);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const printRef = useRef(null);
-    const [refreshTrigger, setRefreshTrigger] = useState(0);
-
-    // Get unique values for filters
-    const serviceTypes = [...new Set(approvedReports.map(report => report.nature_of_service))];
-    const plumbers = [...new Set(approvedReports.map(report => report.plumber_username).filter(Boolean))];
-
-    useEffect(() => {
-        fetchApprovedReports();
-    }, [refreshTrigger]);
-
-    const fetchApprovedReports = async () => {
+    
+    const fetchApprovedReports = useCallback(async () => {
         setIsRefreshing(true);
         try {
-            const response = await fetch('http://localhost:5000/api/approved-reports', {
+            const response = await fetch(apiUrl('/api/approved-reports'), {
                 headers: {
                     'Cache-Control': 'no-cache, no-store, must-revalidate',
                     'Pragma': 'no-cache',
@@ -51,7 +44,15 @@ const ApprovedReports = () => {
             setIsRefreshing(false);
             setLoading(false);
         }
-    };
+    }, []);
+
+    // Get unique values for filters
+    const serviceTypes = [...new Set(approvedReports.map(report => report.nature_of_service))];
+    const plumbers = [...new Set(approvedReports.map(report => report.plumber_username).filter(Boolean))];
+
+    useEffect(() => {
+        fetchApprovedReports();
+    }, [fetchApprovedReports]);
 
     const sortData = (key) => {
         setSortConfig({
@@ -270,28 +271,43 @@ const ApprovedReports = () => {
 
     if (loading) {
         return (
-            <div className="loading-container">
-                <div className="spinner-border text-primary" role="status">
-                    <span className="visually-hidden">Loading...</span>
+            <div className="admin-page-shell approved-reports-page">
+                <ReportNav />
+                <div className="admin-page-content">
+                    <section className="admin-page-panel">
+                        <div className="loading-container">
+                            <div className="spinner-border text-primary" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                            </div>
+                            <p className="mt-2">Loading approved reports...</p>
+                        </div>
+                    </section>
                 </div>
-                <p className="mt-2">Loading approved reports...</p>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="alert alert-danger m-4" role="alert">
-                <i className="bi bi-exclamation-triangle-fill me-2"></i>
-                {error}
+            <div className="admin-page-shell approved-reports-page">
+                <ReportNav />
+                <div className="admin-page-content">
+                    <section className="admin-page-panel">
+                        <div className="alert alert-danger m-0" role="alert">
+                            <i className="bi bi-exclamation-triangle-fill me-2"></i>
+                            {error}
+                        </div>
+                    </section>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="d-flex">
+        <div className="admin-page-shell approved-reports-page">
             <ReportNav />
-            <div className="approved-reports-container" style={{ marginLeft: '250px', width: 'calc(100% - 250px)' }}>
+            <div className="admin-page-content">
+                <div className="approved-reports-container admin-page-panel">
                 <div className="header-section">
                     <div className="d-flex justify-content-between align-items-center mb-4">
                         <h2 className="text-primary mb-0">
@@ -492,7 +508,7 @@ const ApprovedReports = () => {
                                     <td>
                                         {report.proof && (
                                             <img 
-                                                src={report.proof.startsWith('data:') ? report.proof : `data:image/jpeg;base64,${report.proof}`}
+                                                src={resolveMediaSource(report.proof, report.proof_type)}
                                                 alt="Incident"
                                                 className="img-thumbnail"
                                                 style={{ maxWidth: '50px', cursor: 'pointer' }}
@@ -520,7 +536,7 @@ const ApprovedReports = () => {
                                                                 </style>
                                                             </head>
                                                             <body>
-                                                                <img src="${report.proof.startsWith('data:') ? report.proof : `data:image/jpeg;base64,${report.proof}`}" 
+                                                                <img src="${resolveMediaSource(report.proof, report.proof_type)}" 
                                                                      alt="Incident Image">
                                                             </body>
                                                         </html>
@@ -543,7 +559,7 @@ const ApprovedReports = () => {
                                     <td>
                                         {report.accomplish_proof && (
                                             <img 
-                                                src={report.accomplish_proof.startsWith('data:') ? report.accomplish_proof : `data:image/jpeg;base64,${report.accomplish_proof}`}
+                                                src={resolveMediaSource(report.accomplish_proof, report.proof_type)}
                                                 alt="Accomplish Proof"
                                                 className="img-thumbnail"
                                                 style={{ maxWidth: '50px', cursor: 'pointer' }}
@@ -571,7 +587,7 @@ const ApprovedReports = () => {
                                                                 </style>
                                                             </head>
                                                             <body>
-                                                                <img src="${report.accomplish_proof.startsWith('data:') ? report.accomplish_proof : `data:image/jpeg;base64,${report.accomplish_proof}`}" 
+                                                                <img src="${resolveMediaSource(report.accomplish_proof, report.proof_type)}" 
                                                                      alt="Accomplish Proof">
                                                             </body>
                                                         </html>
@@ -615,6 +631,7 @@ const ApprovedReports = () => {
                         <p>No matching reports found</p>
                     </div>
                 )}
+                </div>
             </div>
         </div>
     );

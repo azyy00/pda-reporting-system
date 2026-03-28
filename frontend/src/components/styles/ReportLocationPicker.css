@@ -1,0 +1,139 @@
+.rlp-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+}
+
+.rlp-panel {
+    width: min(1080px, 100%);
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 24px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.rlp-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 24px 24px 16px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.rlp-title {
+    margin: 0;
+    color: #0f4aa1;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.rlp-subtitle {
+    margin: 6px 0 0;
+    color: #475467;
+    font-size: 0.95rem;
+}
+
+.rlp-close {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #0f4aa1;
+}
+
+.rlp-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(240, 247, 255, 0.8);
+}
+
+.rlp-coordinate-readout {
+    min-width: 280px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid rgba(29, 78, 216, 0.14);
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.rlp-hint {
+    color: #475467;
+    font-size: 0.92rem;
+}
+
+.rlp-map-shell {
+    position: relative;
+    min-height: 420px;
+    background: #e5edf8;
+}
+
+.rlp-map {
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+}
+
+.rlp-state {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #0f172a;
+}
+
+.rlp-state-error {
+    color: #b42318;
+}
+
+.rlp-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 18px 24px 24px;
+    border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 768px) {
+    .rlp-overlay {
+        padding: 12px;
+    }
+
+    .rlp-panel {
+        max-height: calc(100vh - 24px);
+        border-radius: 18px;
+    }
+
+    .rlp-header,
+    .rlp-toolbar,
+    .rlp-footer {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    .rlp-footer {
+        flex-direction: column-reverse;
+    }
+
+    .rlp-footer .btn {
+        width: 100%;
+    }
+}

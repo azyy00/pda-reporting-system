@@ -1,70 +1,139 @@
-# Getting Started with Create React App
+# Reporting System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Full-stack reporting system with a React frontend and a Node.js/Express backend backed by TiDB Cloud / MySQL-compatible databases and Cloudinary for image storage.
 
-## Available Scripts
+## Project Structure
 
-In the project directory, you can run:
+- `frontend/` - React client
+- `backend/` - Express API and database setup scripts
+- `api/` - Vercel serverless entrypoint for the backend
+- `vercel.json` - root Vercel configuration for deploying the app and API together
 
-### `npm start`
+## Prerequisites
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Node.js 22+
+- npm
+- MySQL-compatible database
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Backend Setup
 
-### `npm test`
+From `backend/`:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```bash
+npm install
+npm run db:start
+npm run setup
+npm start
+```
 
-### `npm run build`
+Available backend scripts:
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- `npm start` - starts the API on `http://localhost:5000`
+- `npm run dev` - starts the API in development mode
+- `npm run setup` - loads `reporting_system.sql` into MySQL
+- `npm run db:start` - starts a clean project-local MariaDB instance using XAMPP's bundled database binaries
+- `npm run db:setup` - loads `reporting_system.sql` through XAMPP's `mysql.exe`
+- `npm run db:stop` - stops the project-local MariaDB instance
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Backend env file:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- Copy `backend/.env.example` to `backend/.env`
+- Use `DB_*` for local MySQL / MariaDB
+- Use `TIDB_*` for TiDB Cloud
+- Use `ALLOWED_ORIGINS` for non-local frontend origins when the frontend and backend are deployed separately
+- Use `CLOUDINARY_*` to store uploaded proof images in Cloudinary instead of base64 inside the database
 
-### `npm run eject`
+Default database connection in the backend:
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+- host: `127.0.0.1`
+- user: `root`
+- password: empty string
+- database: `reporting_system`
+- port: `3306`
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+Supported backend environment variables:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+- `DB_HOST`
+- `DB_PORT`
+- `DB_USER`
+- `DB_PASSWORD`
+- `DB_NAME`
+- `DB_SSL`
+- `DB_SSL_CA_PATH`
+- `DB_SSL_CA`
+- `ALLOWED_ORIGINS`
+- `TIDB_HOST`
+- `TIDB_PORT`
+- `TIDB_USER`
+- `TIDB_PASSWORD`
+- `TIDB_DATABASE`
+- `TIDB_ENABLE_SSL`
+- `TIDB_SSL_CA_PATH`
+- `TIDB_SSL_CA`
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+- `CLOUDINARY_FOLDER`
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+If your XAMPP `mysql/data` folder is broken or MariaDB will not start, use the project-local database flow above. It boots MariaDB from XAMPP's clean backup data inside `backend/.mysql-data` instead of relying on the global XAMPP database directory.
 
-## Learn More
+If you need different MySQL credentials for setup:
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+```bash
+npm run setup -- your_mysql_user your_mysql_password
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+## Frontend Setup
 
-### Code Splitting
+From `frontend/`:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+```bash
+npm install
+npm start
+```
 
-### Analyzing the Bundle Size
+The frontend runs on `http://localhost:3000` by default.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+Frontend env file:
 
-### Making a Progressive Web App
+- Copy `frontend/.env.example` to `frontend/.env` only if you want to force a specific API base URL
+- Leave `REACT_APP_API_BASE_URL` empty when deploying the frontend and API together on the same Vercel project
+- Set `REACT_APP_API_BASE_URL=https://your-api-domain.vercel.app` when deploying the frontend and backend as separate projects
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+## Vercel Deployment
 
-### Advanced Configuration
+This repo is now wired for a single Vercel deployment using:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+- `Vercel` for frontend hosting and the `/api` serverless function
+- `TiDB Cloud` for relational data
+- `Cloudinary` for uploaded proof images
 
-### Deployment
+Recommended deployment steps:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+1. Import the repo into Vercel with the project root set to the repo root.
+2. Add these Vercel environment variables from `backend/.env`:
+   - `TIDB_HOST`
+   - `TIDB_PORT`
+   - `TIDB_USER`
+   - `TIDB_PASSWORD`
+   - `TIDB_DATABASE`
+   - `TIDB_ENABLE_SSL`
+   - `TIDB_SSL_CA`
+   - `CLOUDINARY_CLOUD_NAME`
+   - `CLOUDINARY_API_KEY`
+   - `CLOUDINARY_API_SECRET`
+   - `CLOUDINARY_FOLDER`
+3. If you use a separate frontend domain, also set:
+   - `ALLOWED_ORIGINS=https://your-frontend-domain.vercel.app`
+4. Deploy.
 
-### `npm run build` fails to minify
+How production API URLs work:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- Local development defaults to `http://localhost:5000`
+- Production defaults to same-origin `/api`
+- Separate frontend/backend deployments can use `REACT_APP_API_BASE_URL`
+
+## Notes
+
+- The backend uses ES modules.
+- If PowerShell blocks `npm`, use `npm.cmd` instead.

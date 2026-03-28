@@ -1,0 +1,335 @@
+body.role-admin .admin-profile-page {
+    min-height: calc(100vh - 82px);
+    padding: 1.5rem;
+}
+
+body.role-admin .admin-profile-shell {
+    width: min(1180px, 100%);
+    margin: 0 auto;
+    display: grid;
+    gap: 1rem;
+}
+
+body.role-admin .admin-profile-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.2rem 1.3rem;
+    background: #ffffff;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 24px;
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.08);
+}
+
+body.role-admin .admin-profile-kicker {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-admin .admin-profile-header h1 {
+    margin: 0.85rem 0 0.35rem;
+    color: #0f172a;
+    font-size: clamp(2rem, 3vw, 2.45rem);
+    font-weight: 800;
+}
+
+body.role-admin .admin-profile-header p {
+    margin: 0;
+    color: #64748b;
+    max-width: 720px;
+}
+
+body.role-admin .admin-profile-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 1rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    border: 1px solid rgba(59, 130, 246, 0.18);
+    color: #1d4ed8;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+body.role-admin .admin-profile-alert {
+    margin: 0;
+    border-radius: 18px;
+}
+
+body.role-admin .admin-profile-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+body.role-admin .admin-profile-summary-card,
+body.role-admin .admin-profile-card {
+    background: #ffffff;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 22px;
+    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.07);
+}
+
+body.role-admin .admin-profile-summary-card {
+    min-height: 92px;
+    padding: 1rem 1.1rem;
+    display: grid;
+    gap: 0.35rem;
+}
+
+body.role-admin .admin-profile-summary-card span {
+    color: #64748b;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-admin .admin-profile-summary-card strong {
+    color: #0f172a;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+body.role-admin .admin-profile-workspace {
+    display: grid;
+    grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+    gap: 1rem;
+}
+
+body.role-admin .admin-profile-hero {
+    padding: 1.35rem 1.2rem;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.85rem;
+    text-align: center;
+    background: #eff6ff;
+}
+
+body.role-admin .admin-profile-avatar-wrap {
+    width: 96px;
+    height: 96px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #dbeafe;
+}
+
+body.role-admin .admin-profile-avatar {
+    width: 84px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.9);
+}
+
+body.role-admin .admin-profile-name {
+    color: #0f172a;
+    font-size: 1.45rem;
+    font-weight: 800;
+}
+
+body.role-admin .admin-profile-meta {
+    display: flex;
+    justify-content: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+body.role-admin .admin-profile-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1d4ed8;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+body.role-admin .admin-profile-pill.is-status {
+    background: rgba(34, 197, 94, 0.12);
+    color: #15803d;
+}
+
+body.role-admin .admin-profile-hero-details {
+    width: 100%;
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 0.35rem;
+}
+
+body.role-admin .admin-profile-hero-details div {
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(255, 255, 255, 0.88);
+    display: grid;
+    gap: 0.3rem;
+    text-align: left;
+}
+
+body.role-admin .admin-profile-hero-details span {
+    color: #64748b;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-admin .admin-profile-hero-details strong {
+    color: #0f172a;
+    font-size: 1rem;
+}
+
+body.role-admin .admin-profile-details {
+    padding: 1.25rem;
+    display: grid;
+    gap: 1rem;
+}
+
+body.role-admin .admin-profile-section-header h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+body.role-admin .admin-profile-section-header p {
+    margin: 0.35rem 0 0;
+    color: #64748b;
+}
+
+body.role-admin .admin-profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+body.role-admin .admin-profile-field {
+    display: grid;
+    gap: 0.42rem;
+}
+
+body.role-admin .admin-profile-field-wide {
+    grid-column: 1 / -1;
+}
+
+body.role-admin .admin-profile-field span {
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-admin .admin-profile-field input {
+    min-height: 48px;
+    border-radius: 16px;
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: #f8fafc;
+    color: #0f172a;
+    padding: 0 0.95rem;
+    font-size: 0.98rem;
+    font-weight: 600;
+    transition: 0.18s ease;
+}
+
+body.role-admin .admin-profile-field input.is-editing {
+    background: #ffffff;
+    border-color: rgba(37, 99, 235, 0.28);
+}
+
+body.role-admin .admin-profile-field input:focus {
+    outline: none;
+    border-color: rgba(37, 99, 235, 0.45);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    background: #ffffff;
+}
+
+body.role-admin .admin-profile-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+body.role-admin .admin-profile-primary,
+body.role-admin .admin-profile-secondary,
+body.role-admin .admin-profile-tertiary {
+    min-height: 46px;
+    border-radius: 999px;
+    padding: 0 1.1rem;
+    font-weight: 700;
+    transition: 0.18s ease;
+}
+
+body.role-admin .admin-profile-primary {
+    border: none;
+    background: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 14px 24px rgba(37, 99, 235, 0.16);
+}
+
+body.role-admin .admin-profile-secondary,
+body.role-admin .admin-profile-tertiary {
+    border: 1px solid rgba(148, 163, 184, 0.26);
+    background: #ffffff;
+    color: #1e293b;
+}
+
+body.role-admin .admin-profile-loading {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    color: #64748b;
+}
+
+@media (max-width: 991px) {
+    body.role-admin .admin-profile-page {
+        padding: 1rem;
+    }
+
+    body.role-admin .admin-profile-header,
+    body.role-admin .admin-profile-workspace {
+        grid-template-columns: 1fr;
+        display: grid;
+    }
+
+    body.role-admin .admin-profile-header {
+        justify-content: stretch;
+    }
+
+    body.role-admin .admin-profile-badge {
+        justify-self: start;
+    }
+}
+
+@media (max-width: 768px) {
+    body.role-admin .admin-profile-summary,
+    body.role-admin .admin-profile-grid {
+        grid-template-columns: 1fr;
+    }
+
+    body.role-admin .admin-profile-actions {
+        flex-direction: column;
+    }
+}

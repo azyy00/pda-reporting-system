@@ -17,7 +17,24 @@ CREATE TABLE `pda` (
   `username` varchar(100) NOT NULL,
   `password` varchar(100) NOT NULL,
   `role` varchar(50) NOT NULL,
+  `contact_no` varchar(50) DEFAULT NULL,
+  `assigned_area` varchar(150) DEFAULT NULL,
+  `account_status` varchar(30) NOT NULL DEFAULT 'Active',
+  `last_active` timestamp NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `app_sessions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `session_token` varchar(128) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `expires_at` datetime NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `last_seen_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_session_token` (`session_token`),
+  KEY `idx_session_user_id` (`user_id`),
+  CONSTRAINT `fk_app_sessions_user` FOREIGN KEY (`user_id`) REFERENCES `pda` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `list_report` (

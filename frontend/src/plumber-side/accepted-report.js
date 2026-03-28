@@ -1,16 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import './styles/accept-report.css';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from 'bootstrap';
+import { resolveMediaSource } from '../utils/media.js';
+import { apiUrl } from '../utils/api.js';
 
-const AcceptedReport = () => {
+const AcceptedReport = ({ currentUser }) => {
     const [acceptedReports, setAcceptedReports] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedReport, setSelectedReport] = useState(null);
     const navigate = useNavigate();
-    const [user] = useState(() => JSON.parse(localStorage.getItem('user') || '{}'));
     const modalRef = useRef(null);
     const accomplishModalRef = useRef(null);
     const [selectedReportDetails, setSelectedReportDetails] = useState(null);
@@ -19,26 +20,28 @@ const AcceptedReport = () => {
     const [accomplishedDate, setAccomplishedDate] = useState('');
     const [accomplishmentProof, setAccomplishmentProof] = useState(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const fetchAcceptedReports = async () => {
+    const fetchAcceptedReports = useCallback(async () => {
         try {
-            const response = await fetch('http://localhost:5000/api/reports');
+            const response = await fetch(apiUrl('/api/reports'));
             const data = await response.json();
             // Filter reports assigned to this plumber and with 'working' status
             const myReports = data.filter(report => 
-                report.plumber_id === user.id && report.status === 'working'
+                report.plumber_id === currentUser?.id && report.status === 'working'
             );
             setAcceptedReports(myReports);
+            setError(null);
             setLoading(false);
         } catch (err) {
             setError('Failed to load your accepted reports');
             setLoading(false);
         }
-    };
+    }, [currentUser?.id]);
 
     useEffect(() => {
         fetchAcceptedReports();
-    }, []);
+    }, [fetchAcceptedReports]);
 
     const handleViewLocation = (report) => {
         if (report.location) {
@@ -146,7 +149,7 @@ const AcceptedReport = () => {
     
             console.log('Sending data:', { ...accomplishmentData, proofLength: resizedImage.length });
     
-            const response = await fetch(`http://localhost:5000/api/reports/${selectedReportDetails.id}/accomplish`, {
+            const response = await fetch(apiUrl(`/api/reports/${selectedReportDetails.id}/accomplish`), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -180,38 +183,79 @@ const AcceptedReport = () => {
         }
     };
 
+    const handleRefresh = async () => {
+        setIsRefreshing(true);
+        await fetchAcceptedReports();
+        setIsRefreshing(false);
+    };
+
     if (loading) return (
-        <div className="loading-screen">
-            <div className="spinner"></div>
-            <p>Loading your accepted jobs...</p>
+        <div className="plumber-screen ar-container">
+            <div className="plumber-loading-card ar-loading-screen">
+                <div className="spinner"></div>
+                <p>Loading your accepted jobs...</p>
+            </div>
         </div>
     );
 
     if (error) return (
-        <div className="error-container">
-            <i className="bi bi-exclamation-circle-fill"></i>
-            <p>{error}</p>
-            <button onClick={fetchAcceptedReports} className="retry-button">
-                <i className="bi bi-arrow-clockwise"></i> Retry
-            </button>
+        <div className="plumber-screen ar-container">
+            <div className="plumber-error-card ar-error-screen">
+                <i className="bi bi-exclamation-circle-fill"></i>
+                <p>{error}</p>
+                <button onClick={fetchAcceptedReports} className="plumber-screen-ghost">
+                    <i className="bi bi-arrow-clockwise me-2"></i>
+                    Retry
+                </button>
+            </div>
         </div>
     );
 
     return (
-        <div className="ar-container">
-            <header className="ar-header">
-                <h1>
-                    <i className="bi bi-clipboard-check"></i>
-                    My Accepted Jobs
-                </h1>
-                <span className="ar-count">
-                    {acceptedReports.length} Active {acceptedReports.length === 1 ? 'Job' : 'Jobs'}
-                </span>
+        <div className="plumber-screen ar-container plumber-accepted-screen">
+            <header className="plumber-screen-header ar-header">
+                <div className="ar-topline">
+                    <span className="plumber-screen-kicker">
+                        <i className="bi bi-check2-circle"></i>
+                        Active assignments
+                    </span>
+                    <div className="plumber-screen-actions ar-header-actions">
+                        <span className="plumber-screen-chip">
+                            <i className="bi bi-briefcase-fill"></i>
+                            {acceptedReports.length} Active
+                        </span>
+                        <button className="plumber-screen-ghost" onClick={handleRefresh} disabled={isRefreshing}>
+                            <i className={`bi bi-arrow-clockwise ${isRefreshing ? 'spin' : ''} me-2`}></i>
+                            {isRefreshing ? 'Refreshing' : 'Refresh'}
+                        </button>
+                    </div>
+                </div>
+                <div className="plumber-screen-title ar-title-block">
+                    <h1>My Accepted Jobs</h1>
+                    <p>Track assigned work, open the route, and submit accomplished service reports.</p>
+                </div>
             </header>
+
+            <section className="plumber-summary-card">
+                <div className="plumber-summary-grid">
+                    <div className="plumber-summary-stat">
+                        <span>Assigned</span>
+                        <strong>{acceptedReports.length}</strong>
+                    </div>
+                    <div className="plumber-summary-stat">
+                        <span>Status</span>
+                        <strong>{acceptedReports.length ? 'On duty' : 'Available'}</strong>
+                    </div>
+                    <div className="plumber-summary-stat">
+                        <span>Plumber</span>
+                        <strong>{currentUser?.username || 'Field plumber'}</strong>
+                    </div>
+                </div>
+            </section>
 
             <AnimatePresence>
                 {acceptedReports.length > 0 ? (
-                    <div className="ar-grid">
+                    <div className="ar-list">
                         {acceptedReports.map((report) => (
                             <motion.div
                                 key={report.id}
@@ -219,44 +263,47 @@ const AcceptedReport = () => {
                                 initial={{ opacity: 0, y: 10 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -10 }}
-                                className="ar-card"
+                                className="ar-list-item"
                             >
-                                <div className="ar-card-header">
-                                    <div className="ar-client-info">
-                                        <h2>{report.client_name}</h2>
-                                        <span className="ar-service-type">
-                                            {report['nature of service']}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="ar-preview">
-                                    <div className="ar-info-container">
-                                        <div className="ar-info-row">
-                                            <span className="ar-label">Location:</span>
-                                            <span className="ar-value">{report.address}</span>
-                                        </div>
-                                        <div className="ar-info-row">
-                                            <span className="ar-label">Date:</span>
-                                            <span className="ar-value">
+                                <div
+                                    className="ar-card-header compact row-style"
+                                    onClick={() => openDetailsModal(report)}
+                                    role="button"
+                                    tabIndex={0}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter' || event.key === ' ') {
+                                            event.preventDefault();
+                                            openDetailsModal(report);
+                                        }
+                                    }}
+                                >
+                                    <div className="ar-client-info compact">
+                                        <div className="ar-row-heading">
+                                            <h2>{report['nature of service'] || 'Assigned job'}</h2>
+                                            <span className="ar-report-date">
+                                                <i className="bi bi-calendar-event"></i>
                                                 {new Date(report.date).toLocaleDateString()}
                                             </span>
                                         </div>
+                                        <p className="ar-row-meta">
+                                            {report.client_name}
+                                            {report.address ? ` - ${report.address}` : ''}
+                                        </p>
                                     </div>
                                 </div>
 
-                                <div className="ar-card-actions">
+                                <div className="ar-card-actions compact">
                                     <button 
-                                        className="ar-btn ar-btn-details"
-                                        onClick={() => openDetailsModal(report)}
+                                        className="ar-btn ar-btn-details row-button row-button-outline"
+                                        onClick={() => handleViewLocation(report)}
                                     >
-                                        Details
+                                        View in map
                                     </button>
                                     <button 
-                                        className="ar-btn ar-btn-complete"
+                                        className="ar-btn ar-btn-complete row-button"
                                         onClick={() => openAccomplishModal(report)}
                                     >
-                                        Send Report
+                                        Accomplish Job
                                     </button>
                                 </div>
                             </motion.div>
@@ -331,9 +378,10 @@ const AcceptedReport = () => {
                                                 <span className="ar-modal-label">Image:</span>
                                                 <div className="ar-modal-image">
                                                     <img 
-                                                        src={selectedReportDetails.proof.startsWith('data:') ? 
-                                                            selectedReportDetails.proof : 
-                                                            `data:image/jpeg;base64,${selectedReportDetails.proof}`}
+                                                        src={resolveMediaSource(
+                                                            selectedReportDetails.proof,
+                                                            selectedReportDetails.proof_type
+                                                        )}
                                                         alt="Service request proof" 
                                                     />
                                                 </div>

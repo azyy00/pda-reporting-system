@@ -1,13 +1,11 @@
-const mysql = require('mysql2/promise');
-const fs = require('fs').promises;
-const path = require('path');
+import mysql from 'mysql2/promise';
+import fs from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { setupConfig } from './dbConfig.js';
 
-// Database configuration
 const dbConfig = {
-  host: 'localhost',
-  user: 'root',     // Default MySQL user
-  password: '',     // Default empty password
-  multipleStatements: true // Enable multiple SQL statements
+  ...setupConfig,
 };
 
 async function setupDatabase() {
@@ -20,6 +18,8 @@ async function setupDatabase() {
     
     // Read SQL file
     console.log('Reading SQL file...');
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
     const sqlFile = path.join(__dirname, 'reporting_system.sql');
     const sqlContent = await fs.readFile(sqlFile, 'utf8');
     
@@ -27,7 +27,7 @@ async function setupDatabase() {
     console.log('Setting up database...');
     await connection.query(sqlContent);
     
-    console.log('Database setup completed successfully! 🎉');
+    console.log('Database setup completed successfully!');
     
   } catch (error) {
     console.error('Error setting up database:', error.message);

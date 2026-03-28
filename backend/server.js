@@ -5,24 +5,354 @@ import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
+import os from 'os';
+import crypto from 'crypto';
 import sharp from 'sharp';
+import { poolConfig } from './dbConfig.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const SESSION_COOKIE_NAME = 'pda_session';
+const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 7;
+const SESSION_COOKIE_OPTIONS = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: SESSION_DURATION_MS
+};
+const SESSION_COOKIE_CLEAR_OPTIONS = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/'
+};
+const LOCAL_ORIGIN_PATTERN = /^http:\/\/localhost:\d+$/i;
+const LOCAL_IP_ORIGIN_PATTERN = /^http:\/\/127\.0\.0\.1:\d+$/i;
+const configuredOrigins = String(
+    process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || ''
+)
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+const isAllowedOrigin = (origin, req) => {
+    if (!origin || LOCAL_ORIGIN_PATTERN.test(origin) || LOCAL_IP_ORIGIN_PATTERN.test(origin)) {
+        return true;
+    }
+
+    if (configuredOrigins.includes(origin)) {
+        return true;
+    }
+
+    try {
+        const originUrl = new URL(origin);
+        const forwardedHost = req.header('x-forwarded-host') || req.header('host');
+        const forwardedProtocol = req.header('x-forwarded-proto')
+            || (forwardedHost?.includes('localhost') ? 'http' : 'https');
+
+        return Boolean(forwardedHost)
+            && originUrl.host === forwardedHost
+            && originUrl.protocol === `${forwardedProtocol}:`;
+    } catch (error) {
+        return false;
+    }
+};
 
 // Enable CORS
-app.use(cors());
+app.use(
+    cors((req, callback) => {
+        const origin = req.header('Origin');
+
+        callback(
+            null,
+            isAllowedOrigin(origin, req)
+                ? {
+                      origin: true,
+                      credentials: true
+                  }
+                : {
+                      origin: false
+                  }
+        );
+    })
+);
 
 // Create a connection pool to the MySQL database
-const pool = mysql.createPool({
-    host: 'localhost',
-    user: 'root',
-    password: '',
-    database: 'reporting_system',
-    waitForConnections: true,
-    connectionLimit: 10,
-    queueLimit: 0
+const pool = mysql.createPool(poolConfig);
+
+const parseCookies = (cookieHeader = '') =>
+    cookieHeader.split(';').reduce((accumulator, part) => {
+        const [rawKey, ...rawValue] = part.split('=');
+        const key = rawKey?.trim();
+
+        if (!key) {
+            return accumulator;
+        }
+
+        accumulator[key] = decodeURIComponent(rawValue.join('=').trim());
+        return accumulator;
+    }, {});
+
+const getSessionTokenFromRequest = (req) => {
+    const cookies = parseCookies(req.headers.cookie || '');
+    return cookies[SESSION_COOKIE_NAME] || null;
+};
+
+const createSessionToken = () => crypto.randomBytes(48).toString('hex');
+
+const mapUserRecord = (userRecord) => ({
+    id: userRecord.id,
+    username: userRecord.username,
+    role: userRecord.role,
+    contact_no: userRecord.contact_no || '',
+    assigned_area: userRecord.assigned_area || '',
+    account_status: userRecord.account_status || 'Active',
+    last_active: userRecord.last_active || null
 });
+
+const ensureColumnExists = async (tableName, columnName, columnDefinition) => {
+    const [rows] = await pool.query(`SHOW COLUMNS FROM \`${tableName}\` LIKE ?`, [columnName]);
+
+    if (rows.length === 0) {
+        await pool.query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${columnName}\` ${columnDefinition}`);
+    }
+};
+
+const ensureDatabaseSchema = async () => {
+    await ensureColumnExists('pda', 'contact_no', 'VARCHAR(50) DEFAULT NULL');
+    await ensureColumnExists('pda', 'assigned_area', 'VARCHAR(150) DEFAULT NULL');
+    await ensureColumnExists('pda', 'account_status', 'VARCHAR(30) NOT NULL DEFAULT "Active"');
+    await ensureColumnExists('pda', 'last_active', 'TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP');
+
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS app_sessions (
+            id INT(11) NOT NULL AUTO_INCREMENT,
+            session_token VARCHAR(128) NOT NULL,
+            user_id INT(11) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            last_seen_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY unique_session_token (session_token),
+            KEY idx_session_user_id (user_id),
+            CONSTRAINT fk_app_sessions_user
+                FOREIGN KEY (user_id) REFERENCES pda (id)
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+    `);
+
+    await pool.query('DELETE FROM app_sessions WHERE expires_at <= NOW()');
+};
+
+const getAuthenticatedUser = async (req) => {
+    const sessionToken = getSessionTokenFromRequest(req);
+
+    if (!sessionToken) {
+        return null;
+    }
+
+    const [rows] = await pool.query(
+        `
+            SELECT
+                p.id,
+                p.username,
+                p.role,
+                p.contact_no,
+                p.assigned_area,
+                p.account_status,
+                p.last_active
+            FROM app_sessions s
+            JOIN pda p ON p.id = s.user_id
+            WHERE s.session_token = ?
+              AND s.expires_at > NOW()
+            LIMIT 1
+        `,
+        [sessionToken]
+    );
+
+    if (rows.length === 0) {
+        return null;
+    }
+
+    await pool.query('UPDATE app_sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE session_token = ?', [
+        sessionToken
+    ]);
+
+    return mapUserRecord(rows[0]);
+};
+
+const cleanEnvValue = (value, fallback = '') =>
+    typeof value === 'string' ? value.trim() : value ?? fallback;
+
+const CLOUDINARY_CONFIG = {
+    cloudName: cleanEnvValue(process.env.CLOUDINARY_CLOUD_NAME),
+    apiKey: cleanEnvValue(process.env.CLOUDINARY_API_KEY),
+    apiSecret: cleanEnvValue(process.env.CLOUDINARY_API_SECRET),
+    folder: cleanEnvValue(process.env.CLOUDINARY_FOLDER, 'pda-reporting-system') || 'pda-reporting-system'
+};
+
+const isCloudinaryConfigured = Object.values(CLOUDINARY_CONFIG).every(Boolean);
+
+const isRemoteAsset = (value) => /^https?:\/\//i.test(String(value ?? '').trim());
+
+const isDataUri = (value) => String(value ?? '').trim().startsWith('data:');
+
+const extractDataUriParts = (value) => {
+    const matches = String(value ?? '').match(/^data:(.+?);base64,(.+)$/);
+
+    if (!matches) {
+        return null;
+    }
+
+    return {
+        mimeType: matches[1],
+        buffer: Buffer.from(matches[2], 'base64')
+    };
+};
+
+const formatStoredAsset = (value, mimeType = 'image/jpeg') => {
+    if (!value) {
+        return null;
+    }
+
+    if (isRemoteAsset(value) || isDataUri(value)) {
+        return value;
+    }
+
+    return `data:${mimeType};base64,${value}`;
+};
+
+const buildCloudinarySignature = (params) => {
+    const sortedParams = Object.entries(params)
+        .filter(([, value]) => value !== undefined && value !== null && value !== '')
+        .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey))
+        .map(([key, value]) => `${key}=${value}`)
+        .join('&');
+
+    return crypto
+        .createHash('sha1')
+        .update(`${sortedParams}${CLOUDINARY_CONFIG.apiSecret}`)
+        .digest('hex');
+};
+
+const uploadBufferToCloudinary = async (buffer, { folder, fileName, mimeType = 'image/jpeg' } = {}) => {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const uploadFolder = folder || CLOUDINARY_CONFIG.folder;
+    const signature = buildCloudinarySignature({ folder: uploadFolder, timestamp });
+    const formData = new FormData();
+
+    formData.append('file', new Blob([buffer], { type: mimeType }), fileName || `report-${Date.now()}.jpg`);
+    formData.append('api_key', CLOUDINARY_CONFIG.apiKey);
+    formData.append('timestamp', String(timestamp));
+    formData.append('signature', signature);
+    formData.append('folder', uploadFolder);
+
+    const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`,
+        {
+            method: 'POST',
+            body: formData
+        }
+    );
+
+    const payload = await response.json();
+
+    if (!response.ok) {
+        throw new Error(payload?.error?.message || 'Cloudinary upload failed');
+    }
+
+    return payload;
+};
+
+const storeReportAsset = async (buffer, mimeType, fileName) => {
+    if (!buffer) {
+        return { value: null, mimeType: null };
+    }
+
+    if (!isCloudinaryConfigured) {
+        return {
+            value: buffer.toString('base64'),
+            mimeType
+        };
+    }
+
+    const uploadedAsset = await uploadBufferToCloudinary(buffer, {
+        folder: `${CLOUDINARY_CONFIG.folder}/reports`,
+        fileName,
+        mimeType
+    });
+
+    return {
+        value: uploadedAsset.secure_url,
+        mimeType: null
+    };
+};
+
+const storeAccomplishmentAsset = async (value) => {
+    if (!value) {
+        return null;
+    }
+
+    if (isRemoteAsset(value) || !isCloudinaryConfigured) {
+        return value;
+    }
+
+    if (isDataUri(value)) {
+        const parsedAsset = extractDataUriParts(value);
+
+        if (!parsedAsset) {
+            return value;
+        }
+
+        const uploadedAsset = await uploadBufferToCloudinary(parsedAsset.buffer, {
+            folder: `${CLOUDINARY_CONFIG.folder}/accomplishments`,
+            fileName: `accomplishment-${Date.now()}.jpg`,
+            mimeType: parsedAsset.mimeType
+        });
+
+        return uploadedAsset.secure_url;
+    }
+
+    return value;
+};
+
+const compressStoredAsset = async (value, mimeType = 'image/jpeg') => {
+    if (!value || isRemoteAsset(value)) {
+        return value;
+    }
+
+    try {
+        if (isDataUri(value)) {
+            const parsedAsset = extractDataUriParts(value);
+
+            if (!parsedAsset || parsedAsset.buffer.length <= 500000) {
+                return value;
+            }
+
+            const compressedBuffer = await sharp(parsedAsset.buffer)
+                .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
+                .jpeg({ quality: 60 })
+                .toBuffer();
+
+            return `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`;
+        }
+
+        if (String(value).length <= 500000) {
+            return value;
+        }
+
+        const compressedBuffer = await sharp(Buffer.from(value, 'base64'))
+            .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
+            .jpeg({ quality: 60 })
+            .toBuffer();
+
+        return mimeType ? compressedBuffer.toString('base64') : `data:image/jpeg;base64,${compressedBuffer.toString('base64')}`;
+    } catch (error) {
+        console.error('Error compressing stored asset:', error);
+        return value;
+    }
+};
 
 // Middleware
 app.use(express.json({ limit: '50mb' }));
@@ -30,19 +360,30 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const uploadDirectory = process.env.TEMP_UPLOAD_DIR || path.join(os.tmpdir(), 'pda-reporting-uploads');
+const frontendBuildDirectory = [
+    path.join(__dirname, '../frontend/build'),
+    path.join(process.cwd(), 'frontend/build'),
+    path.join(process.cwd(), 'build')
+].find((candidatePath) => fs.existsSync(path.join(candidatePath, 'index.html'))) || null;
+const hasBundledFrontend = Boolean(frontendBuildDirectory);
 
 // Make the uploads directory static and accessible
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadDirectory));
+
+if (hasBundledFrontend) {
+    app.use(express.static(frontendBuildDirectory));
+}
 
 // Ensure uploads directory exists
-if (!fs.existsSync('uploads')) {
-    fs.mkdirSync('uploads');
+if (!fs.existsSync(uploadDirectory)) {
+    fs.mkdirSync(uploadDirectory, { recursive: true });
 }
 
 // Configure multer for file uploads
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, 'uploads/');
+        cb(null, uploadDirectory);
     },
     filename: (req, file, cb) => {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -87,29 +428,31 @@ app.post('/api/report', (req, res) => {
             let mimeType = null;
 
             if (req.file) {
-                // Resize image before saving
                 const buffer = await sharp(req.file.path)
-                    .resize(800, 600, { // Adjust size as needed
+                    .resize(800, 600, {
                         fit: 'inside',
                         withoutEnlargement: true
                     })
+                    .jpeg({ quality: 85 })
                     .toBuffer();
 
-                // Convert to base64
-                fileData = buffer.toString('base64');
-                mimeType = req.file.mimetype;
+                const storedAsset = await storeReportAsset(
+                    buffer,
+                    req.file.mimetype || 'image/jpeg',
+                    req.file.originalname || `report-${Date.now()}.jpg`
+                );
+
+                fileData = storedAsset.value;
+                mimeType = storedAsset.mimeType;
 
                 console.log('File processed:', {
                     originalSize: req.file.size,
                     newSize: buffer.length,
-                    type: mimeType
+                    type: req.file.mimetype,
+                    storage: isCloudinaryConfigured ? 'cloudinary' : 'database'
                 });
-
-                // Clean up: remove the temporary file
-                await fs.promises.unlink(req.file.path);
             }
 
-            // Insert into database
             const [result] = await pool.query(
                 'INSERT INTO list_report (client_name, address, `contact no.`, date, service_description, proof, proof_type, `nature of service`, location) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
                 [clientName, address, mobileNumber, date, description, fileData, mimeType, service, location]
@@ -122,6 +465,10 @@ app.post('/api/report', (req, res) => {
         } catch (error) {
             console.error('Database error:', error);
             res.status(400).json({ message: `Database error: ${error.message}` });
+        } finally {
+            if (req.file?.path) {
+                await fs.promises.unlink(req.file.path).catch(() => {});
+            }
         }
     });
 });
@@ -158,8 +505,7 @@ app.get('/api/reports/:id', async (req, res) => {
             
             if (report.proof && report.proof_type) {
                 try {
-                    // Data should already be in base64 format
-                    report.proof = `data:${report.proof_type};base64,${report.proof}`;
+                    report.proof = formatStoredAsset(report.proof, report.proof_type);
                     console.log('Image data prepared:', {
                         mimeType: report.proof_type,
                         dataLength: report.proof.length,
@@ -169,6 +515,8 @@ app.get('/api/reports/:id', async (req, res) => {
                     console.error('Error processing image:', error);
                     report.proof = null;
                 }
+            } else if (report.proof) {
+                report.proof = formatStoredAsset(report.proof);
             }
 
             res.status(200).json(report);
@@ -232,37 +580,12 @@ app.post('/api/report/:id/approve', async (req, res) => {
 
         const plumberUsername = plumberData[0].username;
 
-        // Compress images if they exist
         let proof = reportData[0].proof;
         let accomplishProof = accomplishedData[0].accomplish_proof;
 
-        if (proof && proof.length > 500000) { // If larger than 500KB
-            try {
-                const proofBuffer = Buffer.from(proof, 'base64');
-                proof = await sharp(proofBuffer)
-                    .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
-                    .jpeg({ quality: 60 })
-                    .toBuffer()
-                    .then(buffer => buffer.toString('base64'));
-            } catch (err) {
-                console.error('Error compressing proof image:', err);
-            }
-        }
+        proof = await compressStoredAsset(proof, reportData[0].proof_type);
+        accomplishProof = await compressStoredAsset(accomplishProof);
 
-        if (accomplishProof && accomplishProof.length > 500000) {
-            try {
-                const accomplishBuffer = Buffer.from(accomplishProof, 'base64');
-                accomplishProof = await sharp(accomplishBuffer)
-                    .resize(800, 600, { fit: 'inside', withoutEnlargement: true })
-                    .jpeg({ quality: 60 })
-                    .toBuffer()
-                    .then(buffer => buffer.toString('base64'));
-            } catch (err) {
-                console.error('Error compressing accomplish proof image:', err);
-            }
-        }
-
-        // Insert into approved_reports with compressed images
         await connection.query(`
             INSERT INTO approved_reports (
                 client_name, date, address, contact_no, 
@@ -324,21 +647,164 @@ app.post('/api/report/:id/approve', async (req, res) => {
 // POST route for user login
 app.post('/api/login', async (req, res) => {
     const { username, password, role } = req.body;
-    console.log(`Login attempt with username: ${username}, password: ${password}, and role: ${role}`);
+
+    if (!username || !password || !role) {
+        return res.status(400).json({ message: 'Username, password, and role are required' });
+    }
+
     try {
         const [rows] = await pool.query(
-            'SELECT * FROM PDA WHERE username = ? AND password = ? AND role = ?',
+            `
+                SELECT
+                    id,
+                    username,
+                    role,
+                    contact_no,
+                    assigned_area,
+                    account_status,
+                    last_active
+                FROM PDA
+                WHERE username = ? AND password = ? AND role = ?
+                LIMIT 1
+            `,
             [username, password, role]
         );
-        console.log(`Query result: ${JSON.stringify(rows)}`);
+
         if (rows.length > 0) {
-            res.status(200).json({ message: 'Login successful', user: rows[0] });
+            const sessionToken = createSessionToken();
+            const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+
+            await pool.query('DELETE FROM app_sessions WHERE user_id = ?', [rows[0].id]);
+            await pool.query(
+                'INSERT INTO app_sessions (session_token, user_id, expires_at) VALUES (?, ?, ?)',
+                [sessionToken, rows[0].id, expiresAt]
+            );
+            await pool.query('UPDATE PDA SET last_active = CURRENT_TIMESTAMP WHERE id = ?', [rows[0].id]);
+
+            const responseUser = mapUserRecord({
+                ...rows[0],
+                last_active: new Date().toISOString()
+            });
+
+            res.cookie(SESSION_COOKIE_NAME, sessionToken, SESSION_COOKIE_OPTIONS);
+            res.status(200).json({ message: 'Login successful', user: responseUser });
         } else {
             res.status(401).json({ message: 'Invalid username, password, or role' });
         }
     } catch (error) {
         console.error('Error during login:', error);
         res.status(400).json({ message: 'Error during login', error: error.message });
+    }
+});
+
+app.get('/api/session', async (req, res) => {
+    try {
+        const authenticatedUser = await getAuthenticatedUser(req);
+
+        if (!authenticatedUser) {
+            return res.status(401).json({ authenticated: false });
+        }
+
+        res.status(200).json({ authenticated: true, user: authenticatedUser });
+    } catch (error) {
+        console.error('Error fetching session:', error);
+        res.status(500).json({ message: 'Failed to fetch session' });
+    }
+});
+
+app.post('/api/logout', async (req, res) => {
+    const sessionToken = getSessionTokenFromRequest(req);
+
+    try {
+        if (sessionToken) {
+            await pool.query('DELETE FROM app_sessions WHERE session_token = ?', [sessionToken]);
+        }
+
+        res.clearCookie(SESSION_COOKIE_NAME, SESSION_COOKIE_CLEAR_OPTIONS);
+        res.status(200).json({ message: 'Logged out successfully' });
+    } catch (error) {
+        console.error('Error during logout:', error);
+        res.status(500).json({ message: 'Failed to logout' });
+    }
+});
+
+app.get('/api/me', async (req, res) => {
+    try {
+        const authenticatedUser = await getAuthenticatedUser(req);
+
+        if (!authenticatedUser) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        res.status(200).json({ user: authenticatedUser });
+    } catch (error) {
+        console.error('Error fetching profile:', error);
+        res.status(500).json({ message: 'Failed to fetch profile' });
+    }
+});
+
+app.put('/api/me/profile', async (req, res) => {
+    const { username, password, contactNo, assignedArea } = req.body;
+
+    try {
+        const authenticatedUser = await getAuthenticatedUser(req);
+
+        if (!authenticatedUser) {
+            return res.status(401).json({ message: 'Unauthorized' });
+        }
+
+        if (!username?.trim()) {
+            return res.status(400).json({ message: 'Username is required' });
+        }
+
+        const updateClauses = [
+            'username = ?',
+            'contact_no = ?',
+            'assigned_area = ?',
+            'last_active = CURRENT_TIMESTAMP'
+        ];
+        const parameters = [
+            username.trim(),
+            contactNo?.trim() || null,
+            assignedArea?.trim() || null
+        ];
+
+        if (password?.trim()) {
+            updateClauses.push('password = ?');
+            parameters.push(password.trim());
+        }
+
+        parameters.push(authenticatedUser.id);
+
+        await pool.query(
+            `UPDATE PDA SET ${updateClauses.join(', ')} WHERE id = ?`,
+            parameters
+        );
+
+        const [rows] = await pool.query(
+            `
+                SELECT
+                    id,
+                    username,
+                    role,
+                    contact_no,
+                    assigned_area,
+                    account_status,
+                    last_active
+                FROM PDA
+                WHERE id = ?
+                LIMIT 1
+            `,
+            [authenticatedUser.id]
+        );
+
+        res.status(200).json({
+            message: 'Profile updated successfully',
+            user: mapUserRecord(rows[0])
+        });
+    } catch (error) {
+        console.error('Error updating profile:', error);
+        res.status(500).json({ message: 'Failed to update profile' });
     }
 });
 
@@ -390,12 +856,8 @@ app.get('/api/approved-reports', async (req, res) => {
         const processedRows = rows.map(row => ({
             ...row,
             plumber_username: plumberMap[row.client_name] || row.plumber_username,
-            proof: row.proof ? row.proof.toString('base64') : null,
-            accomplish_proof: row.accomplish_proof ? 
-                (row.accomplish_proof.startsWith('data:') ? 
-                    row.accomplish_proof : 
-                    `data:image/jpeg;base64,${row.accomplish_proof.toString('base64')}`) 
-                : null
+            proof: formatStoredAsset(row.proof, row.proof_type),
+            accomplish_proof: formatStoredAsset(row.accomplish_proof)
         }));
 
         console.log('Processed Reports:', processedRows.map(row => ({
@@ -417,9 +879,27 @@ app.get('/api/approved-reports', async (req, res) => {
 app.get('/api/plumbers/:id/username', async (req, res) => {
     const { id } = req.params;
     try {
-        const [rows] = await pool.query('SELECT username FROM PDA WHERE id = ?', [id]);
+        const [rows] = await pool.query(
+            `
+                SELECT
+                    username,
+                    contact_no,
+                    assigned_area,
+                    account_status,
+                    last_active
+                FROM PDA
+                WHERE id = ?
+            `,
+            [id]
+        );
         if (rows.length > 0) {
-            res.status(200).json({ username: rows[0].username });
+            res.status(200).json({
+                username: rows[0].username,
+                contact_no: rows[0].contact_no || '',
+                assigned_area: rows[0].assigned_area || '',
+                account_status: rows[0].account_status || 'Active',
+                last_active: rows[0].last_active || null
+            });
         } else {
             res.status(404).json({ message: 'User not found' });
         }
@@ -432,12 +912,31 @@ app.get('/api/plumbers/:id/username', async (req, res) => {
 // PUT Update Username and Password by User ID
 app.put('/api/plumbers/:id', async (req, res) => {
     const { id } = req.params;
-    const { username, password } = req.body;
+    const { username, password, contactNo, assignedArea } = req.body;
 
     try {
+        const updateClauses = [
+            'username = ?',
+            'contact_no = ?',
+            'assigned_area = ?',
+            'last_active = CURRENT_TIMESTAMP'
+        ];
+        const parameters = [
+            username?.trim() || '',
+            contactNo?.trim() || null,
+            assignedArea?.trim() || null
+        ];
+
+        if (password?.trim()) {
+            updateClauses.push('password = ?');
+            parameters.push(password.trim());
+        }
+
+        parameters.push(id);
+
         const [result] = await pool.query(
-            'UPDATE PDA SET username = ?, password = ? WHERE id = ?',
-            [username, password, id]
+            `UPDATE PDA SET ${updateClauses.join(', ')} WHERE id = ?`,
+            parameters
         );
 
         if (result.affectedRows > 0) {
@@ -529,10 +1028,11 @@ app.post('/api/reports/:id/accomplish', async (req, res) => {
             });
         }
 
-        // Insert accomplishment report
+        const storedProof = await storeAccomplishmentAsset(proof);
+
         const [accomplishResult] = await pool.query(
             'INSERT INTO `accomplish-report` (report_id, departure_time, arrival_time, accomplish_date, accomplish_proof) VALUES (?, ?, ?, ?, ?)',
-            [id, departureTime, arrivalTime, accomplishedDate, proof]
+            [id, departureTime, arrivalTime, accomplishedDate, storedProof]
         );
 
         // Update report status to completed
@@ -570,6 +1070,7 @@ app.get('/api/reports/:id/accomplished', async (req, res) => {
         
         if (rows.length > 0) {
             const accomplishedReport = rows[0];
+            accomplishedReport.accomplish_proof = formatStoredAsset(accomplishedReport.accomplish_proof);
             res.status(200).json(accomplishedReport);
         } else {
             res.status(404).json({ message: 'Accomplished report not found' });
@@ -944,8 +1445,66 @@ app.get('/api/test-coordinates', async (req, res) => {
     }
 });
 
-// Start the server
-app.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`);
-    console.log(`Connected to MySQL database`);
-});
+if (hasBundledFrontend) {
+    app.get('*', (req, res, next) => {
+        if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) {
+            return next();
+        }
+
+        return res.sendFile(path.join(frontendBuildDirectory, 'index.html'));
+    });
+}
+
+const getDatabaseProviderLabel = () =>
+    String(poolConfig.host || '').includes('tidbcloud.com')
+        ? 'TiDB Cloud'
+        : 'MySQL-compatible database';
+
+const getStorageProviderLabel = () =>
+    isCloudinaryConfigured ? 'Cloudinary' : 'database/base64';
+
+let initializationPromise = null;
+
+export const initializeApp = async () => {
+    if (!initializationPromise) {
+        initializationPromise = (async () => {
+            await ensureDatabaseSchema();
+
+            const connection = await pool.getConnection();
+            await connection.ping();
+            connection.release();
+
+            return app;
+        })().catch((error) => {
+            initializationPromise = null;
+            throw error;
+        });
+    }
+
+    return initializationPromise;
+};
+
+export const startServer = async () => {
+    try {
+        await initializeApp();
+
+        app.listen(PORT, () => {
+            console.log(`Server is running on http://localhost:${PORT}`);
+            console.log(
+                `Connected to ${getDatabaseProviderLabel()} (${poolConfig.host}:${poolConfig.port}/${poolConfig.database})`
+            );
+            console.log(`Asset storage provider: ${getStorageProviderLabel()}`);
+        });
+    } catch (error) {
+        console.error('Failed to initialize database connection:', error.message);
+        process.exit(1);
+    }
+};
+
+const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === __filename;
+
+if (isDirectExecution) {
+    startServer();
+}
+
+export default app;

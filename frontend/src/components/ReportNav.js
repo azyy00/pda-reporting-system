@@ -27,11 +27,20 @@ const ReportNav = () => {
     return (
         <div className="rn-sidebar" role="navigation" aria-label="Main navigation">
             <div className="rn-content">
-                <h5 className="rn-header" role="heading" aria-level="1">
-                    Report Navigation
-                </h5>
+                <div className="rn-brand">
+                    <span className="rn-brand-mark">
+                        <i className="bi bi-grid-1x2-fill" aria-hidden="true"></i>
+                    </span>
+                    <div>
+                        <span className="rn-brand-kicker">Admin Workspace</span>
+                        <h5 className="rn-header">Field Operations</h5>
+                    </div>
+                </div>
+                <p className="rn-description">
+                    Desktop control center for new reports, active dispatches, and completed work.
+                </p>
                 <nav className="rn-nav-container">
-                    {navItems.map((item, index) => (
+                    {navItems.map((item) => (
                         <NavLink 
                             key={item.path}
                             to={item.path} 
@@ -39,9 +48,6 @@ const ReportNav = () => {
                                 `rn-nav-item ${isActive ? 'active' : ''}`
                             }
                             data-tooltip={item.tooltip}
-                            role="menuitem"
-                            tabIndex={0}
-                            aria-current={({ isActive }) => isActive ? 'page' : undefined}
                         >
                             <i className={`${item.icon} rn-nav-icon`} aria-hidden="true"></i>
                             <span>{item.label}</span>

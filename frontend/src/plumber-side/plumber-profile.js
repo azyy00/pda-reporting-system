@@ -3,19 +3,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Alert, Spinner } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import defaultAvatar from '../assets/profile-picture.png';
+import { apiUrl } from '../utils/api.js';
 import './styles/plumber-profile.css';
 
-const PlumberProfile = () => {
+const PlumberProfile = ({ currentUser, onUserUpdate }) => {
     const [isEditing, setIsEditing] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [showPasswordField, setShowPasswordField] = useState(false);
     const [error, setError] = useState('');
     const [profile, setProfile] = useState({
         name: '',
         password: '',
         email: '',
         contact: '',
-        address: 'Goa, Camarines Sur',
+        address: '',
         role: 'Plumber',
         lastActive: new Date().toISOString()
     });
@@ -32,30 +34,29 @@ const PlumberProfile = () => {
     };
 
     useEffect(() => {
-        const fetchUsername = async () => {
+        const fetchProfile = async () => {
             try {
-                const userData = localStorage.getItem('user');
-                if (!userData) {
-                    throw new Error('User data not found');
-                }
-
-                const user = JSON.parse(userData);
-                if (!user.id) {
-                    throw new Error('User ID not found');
-                }
-
                 setIsLoading(true);
-                const response = await fetch(`http://localhost:5000/api/plumbers/${user.id}/username`);
+                const response = await fetch(apiUrl('/api/me'), {
+                    credentials: 'include'
+                });
                 
                 if (!response.ok) {
                     throw new Error(response.status === 404 ? 'User not found' : 'Failed to fetch profile');
                 }
 
                 const data = await response.json();
+                const user = data.user || currentUser;
                 setProfile(prev => ({
                     ...prev,
-                    name: data.username || user.username || 'Unknown'
+                    name: user?.username || 'Unknown',
+                    password: '',
+                    contact: user?.contact_no || '',
+                    address: user?.assigned_area || '',
+                    role: user?.role === 'admin' ? 'Admin' : 'Plumber',
+                    lastActive: user?.last_active || prev.lastActive
                 }));
+                setError('');
 
             } catch (err) {
                 console.error('Error fetching profile:', err);
@@ -66,20 +67,22 @@ const PlumberProfile = () => {
             }
         };
 
-        fetchUsername();
-    }, []);
+        fetchProfile();
+    }, [currentUser]);
 
     const handleEdit = async () => {
         if (isEditing) {
             setIsSaving(true);
             try {
-                const userId = JSON.parse(localStorage.getItem('user')).id;
-                const response = await fetch(`http://localhost:5000/api/plumbers/${userId}`, {
+                const response = await fetch(apiUrl('/api/me/profile'), {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ 
                         username: profile.name,
-                        password: profile.password
+                        password: profile.password,
+                        contactNo: profile.contact,
+                        assignedArea: profile.address
                     })
                 });
 
@@ -87,8 +90,20 @@ const PlumberProfile = () => {
                     throw new Error('Failed to update profile');
                 }
 
-                localStorage.setItem('username', profile.name);
+                const data = await response.json();
+                const updatedUser = data.user;
+
+                setProfile(prev => ({
+                    ...prev,
+                    name: updatedUser?.username || prev.name,
+                    password: '',
+                    contact: updatedUser?.contact_no || '',
+                    address: updatedUser?.assigned_area || '',
+                    lastActive: updatedUser?.last_active || prev.lastActive
+                }));
+                onUserUpdate?.(updatedUser);
                 setIsEditing(false);
+                setShowPasswordField(false);
                 toast.success('Profile updated successfully!');
             } catch (err) {
                 toast.error(err.message || 'Failed to save changes');
@@ -99,6 +114,14 @@ const PlumberProfile = () => {
         } else {
             setIsEditing(true);
         }
+    };
+
+    const handlePasswordAction = () => {
+        if (!showPasswordField) {
+            setProfile(prev => ({ ...prev, password: '' }));
+        }
+        setShowPasswordField((prev) => !prev);
+        setIsEditing(true);
     };
 
     const renderInput = (field, label, icon, type = 'text') => (
@@ -129,91 +152,121 @@ const PlumberProfile = () => {
         </motion.div>
     );
 
+    const renderStaticField = (label, value, icon) => (
+        <motion.div
+            className="info-item static-item"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+        >
+            <label>
+                <i className={`bi bi-${icon}`}></i>
+                {label}
+            </label>
+            <div className="info-static-value">{value}</div>
+        </motion.div>
+    );
+
+    const profileStatusLabel = currentUser?.account_status || 'Active';
+
     if (isLoading) {
         return (
-            <div className="loading-container">
-                <Spinner animation="border" variant="primary" />
-                <p>Loading profile...</p>
+            <div className="plumber-screen profile-page plumber-profile-screen">
+                <div className="plumber-loading-card loading-container">
+                    <Spinner animation="border" variant="primary" />
+                    <p>Loading profile...</p>
+                </div>
             </div>
         );
     }
 
     return (
-        
-        <div className="profile-page">
-            {error && (
+        <div className="plumber-screen profile-page plumber-profile-screen">
+            <div className="plumber-profile-shell">
+                {error && (
+                    <motion.div 
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                    >
+                        <Alert variant="danger" className="m-2">{error}</Alert>
+                    </motion.div>
+                )}
+
                 <motion.div 
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    className="profile-container profile-card"
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
                 >
-                    <Alert variant="danger" className="m-2">{error}</Alert>
-                </motion.div>
-            )}
-
-            <motion.div 
-                className="profile-container mobile-friendly"
-                variants={containerVariants}
-                initial="hidden"
-                animate="visible"
-            >
-                <motion.div 
-                    className="profile-header compact"
-                    variants={headerVariants}
-                >
-                    <div className="avatar-wrapper">
-                        <img src={defaultAvatar} alt="Profile" className="profile-avatar mobile" />
-                    </div>
-                    
-                    <motion.input 
-                        type="text"
-                        value={profile.name}
-                        onChange={(e) => setProfile(prev => ({...prev, name: e.target.value}))}
-                        readOnly={!isEditing}
-                        className={isEditing ? "profile-name-input" : "profile-name"}
-                        whileFocus={{ scale: 1.02 }}
-                    />
-                    
-                    <div className="profile-meta">
-                        <span className="profile-role">
-                            <i className="bi bi-person-badge"></i>
-                            {profile.role}
-                        </span>
-                        <span className="profile-status">
-                            <i className="bi bi-circle-fill status-indicator"></i>
-                            Active
-                        </span>
-                    </div>
-                </motion.div>
-
-                <motion.section 
-                    className="info-section"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                >
-                    <div className="section-header">
-                        <h2>Personal Information</h2>
-                        <motion.button 
-                            type="button"
-                            className={`edit-button ${isEditing ? 'saving' : ''}`}
-                            onClick={handleEdit}
-                            disabled={isSaving}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                        >
-                            <i className={`bi bi-${isEditing ? 'check-lg' : 'pencil'}`}></i>
-                            {isSaving ? 'Saving...' : isEditing ? 'Save' : 'Edit'}
-                        </motion.button>
-                    </div>
-
-                    <AnimatePresence>
-                        <div className="info-grid">
-                            {renderInput('name', 'Username', 'person')}
-                            {renderInput('password', 'Password', 'key', 'password')}
+                    <motion.div 
+                        className="profile-header"
+                        variants={headerVariants}
+                    >
+                        <div className="avatar-wrapper">
+                            <img src={defaultAvatar} alt="Profile" className="profile-avatar" />
                         </div>
-                    </AnimatePresence>
-                </motion.section>
-            </motion.div>
+
+                        <div className="profile-name">{profile.name || 'Unknown'}</div>
+
+                        <div className="profile-meta">
+                            <span className="profile-role">
+                                <i className="bi bi-wrench-adjustable-circle"></i>
+                                {profile.role}
+                            </span>
+                            <span className="profile-status">
+                                <i className="bi bi-circle-fill status-indicator"></i>
+                                {profileStatusLabel}
+                            </span>
+                        </div>
+                    </motion.div>
+
+                    <motion.section 
+                        className="info-section"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ delay: 0.3 }}
+                    >
+                        <div className="section-header profile-section-header">
+                            <div>
+                                <h2>Personal Information</h2>
+                            </div>
+                        </div>
+
+                        <AnimatePresence>
+                            <div className="info-grid">
+                                {renderInput('name', 'Username', 'person')}
+                                {renderStaticField('Status', profileStatusLabel, 'shield-check')}
+                                {renderInput('contact', 'Phone Number', 'telephone')}
+                                {renderInput('address', 'Assigned Area', 'geo-alt')}
+                                {showPasswordField && renderInput('password', 'Password', 'key', 'password')}
+                            </div>
+                        </AnimatePresence>
+
+                        <div className="profile-actions">
+                            <motion.button 
+                                type="button"
+                                className={`profile-primary-action ${isEditing ? 'saving' : ''}`}
+                                onClick={handleEdit}
+                                disabled={isSaving}
+                                whileHover={{ scale: 1.01 }}
+                                whileTap={{ scale: 0.98 }}
+                            >
+                                {isSaving ? 'Saving...' : isEditing ? 'Save Profile' : 'Edit Profile'}
+                            </motion.button>
+
+                            <motion.button
+                                type="button"
+                                className="profile-secondary-action"
+                                onClick={handlePasswordAction}
+                                whileHover={{ scale: 1.01 }}
+                                whileTap={{ scale: 0.98 }}
+                            >
+                                {showPasswordField ? 'Hide Password' : 'Change Password'}
+                            </motion.button>
+                        </div>
+                    </motion.section>
+                </motion.div>
+            </div>
         </div>
     );
 };

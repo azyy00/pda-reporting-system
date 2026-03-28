@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/Login.css'; // Updated import path
 import loginLogo from '../assets/login_logo.png'; // Adjust the import path
+import { apiUrl } from '../utils/api.js';
 
 const Login = ({ onLogin }) => {
     const [username, setUsername] = useState('');
@@ -44,22 +45,18 @@ const Login = ({ onLogin }) => {
 
         setIsLoading(true);
         try {
-            const response = await fetch('http://localhost:5000/api/login', {
+            const response = await fetch(apiUrl('/api/login'), {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
                 body: JSON.stringify({ username, password, role }),
             });
 
             const data = await response.json();
             if (response.ok) {
-                // Save the complete user data including ID
-                localStorage.setItem('user', JSON.stringify(data.user));
-
-                // Call onLogin with the role
-                onLogin(role);
+                onLogin(data.user);
                 
-                // Redirect based on role
-                navigate(role === 'admin' ? '/admin' : '/plumber');
+                navigate(data.user?.role === 'admin' ? '/home' : '/plumber/requests');
             } else {
                 setError(data.message);
             }

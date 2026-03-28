@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import Foods from '../assets/Food.png'; // Import the image
@@ -9,23 +9,14 @@ import Shop from '../assets/shop.png';
 import RCF from '../assets/fuelgas.png';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/Map.css'; // Updated import path
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  graph, 
-  coordinates, 
-  calculateDistance, 
-  dijkstra, 
-  findNearestNode,
-  initializeGraphData
+  getRouteToPoint,
+  initializeGraphData,
+  parseCoordinatePair
 } from '../utils/algorithms.js';
-
-// Define icons object
-const Icons = {
-  Food: Foods,
-  Market: Market,
-  School: School,
-  Shop: Shop,
-  RCF: RCF
-};
+import { resolveMediaSource } from '../utils/media.js';
+import { apiUrl } from '../utils/api.js';
 
 // Icons function for creating markers
 const createIcon = (iconUrl, iconSize, iconAnchor, lat, lng, text, textColor = '#333') => {
@@ -68,126 +59,186 @@ const createIcon = (iconUrl, iconSize, iconAnchor, lat, lng, text, textColor = '
   return marker;
 };
 
-const getStatusBadge = (status) => {
-  switch(status) {
-    case 'working':  // Keep this case to handle existing data
-    case 'in-progress':
-      return '<span class="status-badges in-progress">In Progress</span>';
-    case 'completed':
-      return '<span class="status-badges completed">Completed</span>';
-    case 'pending':
-    default:
-      return '<span class="status-badges pending">Pending</span>';
+const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (character) => {
+    const entityMap = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    };
+
+    return entityMap[character] || character;
+  });
+
+const formatPopupDate = (value) => {
+  const parsedDate = new Date(value);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return 'No date';
   }
+
+  return parsedDate.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  });
 };
 
-const getPlumberInfo = (report) => {
-  if (report.plumber_username) {
-    return `
-      <div class="plumber-info ${report.status === 'completed' ? 'completed' : ''}">
-        <i class="bi ${report.status === 'completed' ? 'bi-check-circle-fill' : 'bi-person-check-fill'}"></i>
-        <span>${report.plumber_username} ${report.status === 'completed' ? 'completed this report' : 'accepted this report'}</span>
-      </div>
-    `;
+const formatPopupService = (value) => {
+  const rawValue = String(value || 'Service not specified')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+
+  return escapeHtml(rawValue || 'Service not specified');
+};
+
+const getStatusBadge = (status) => {
+  switch (status) {
+    case 'working':
+    case 'in-progress':
+      return '<span class="report-status-badge report-status-in-progress">In Progress</span>';
+    case 'completed':
+      return '<span class="report-status-badge report-status-completed">Completed</span>';
+    case 'pending':
+    default:
+      return '<span class="report-status-badge report-status-pending">Pending</span>';
   }
-  return '';
 };
 
 const createPopupContent = (report) => {
-    return `
-        <div class="report-popup-container">
-            <div class="report-popup-header">
-                <h5>Report Details</h5>
+    const clientName = escapeHtml(report.client_name || 'Unknown client');
+    const contactNumber = escapeHtml(report['contact no.'] || 'Not provided');
+    const address = escapeHtml(report.address || 'No address provided');
+    const serviceLabel = formatPopupService(report['nature of service']);
+    const description = escapeHtml(report.service_description || 'No description provided');
+    const formattedDate = escapeHtml(formatPopupDate(report.date));
+    const plumberName = report.plumber_username ? escapeHtml(report.plumber_username) : '';
+    const proofSource = resolveMediaSource(report.proof, report.proof_type);
+    const proofMarkup = report.proof
+        ? `
+            <div class="report-popup-media">
+                <img src="${proofSource}" alt="Report proof for ${clientName}" />
             </div>
+        `
+        : `
+            <div class="report-popup-media report-popup-media-empty">
+                <i class="bi bi-image"></i>
+                <span>No proof image uploaded</span>
+            </div>
+        `;
+
+    return `
+        <div class="report-popup-card">
+            <div class="report-popup-topbar">
+                <span class="report-popup-kicker">Incident report</span>
+                ${getStatusBadge(report.status)}
+            </div>
+            <div class="report-popup-title-row">
+                <div class="report-popup-heading">
+                    <h5>${clientName}</h5>
+                    <p>${address}</p>
+                </div>
+                <span class="report-popup-date">${formattedDate}</span>
+            </div>
+            ${proofMarkup}
             <div class="report-popup-content">
-                <div class="status-date-row">
-                    ${getStatusBadge(report.status)}
-                    <span class="date-text">${new Date(report.date).toLocaleDateString()}</span>
-                </div>
-                ${report.proof ? `
-                    <div class="report-image-wrapper">
-                        <img src="${report.proof}" alt="Report Image" />
+                <div class="report-popup-facts">
+                    <div class="report-popup-fact">
+                        <span class="report-popup-label">Contact</span>
+                        <strong>${contactNumber}</strong>
                     </div>
-                ` : ''}
-                <div class="report-info-block">
-                    <div class="report-field">
-                        <span class="report-field-label">Client:</span>
-                        <span class="field-value fw-bold">${report.client_name}</span>
-                    </div>
-                    <div class="report-field">
-                        <span class="report-field-label">Contact:</span>
-                        <span class="field-value">${report['contact no.'] || 'Not provided'}</span>
-                    </div>
-                    <div class="report-field">
-                        <span class="report-field-label">Service:</span>
-                        <span class="field-value">${report['nature of service']}</span>
-                    </div>
-                    <div class="report-field">
-                        <span class="report-field-label">Address:</span>
-                        <span class="field-value small">${report.address}</span>
+                    <div class="report-popup-fact">
+                        <span class="report-popup-label">Service</span>
+                        <strong>${serviceLabel}</strong>
                     </div>
                 </div>
-                <div class="report-description-block">
-                    <span class="report-field-label">Description:</span>
-                    <p class="mt-2 mb-0">${report.service_description || 'No description provided'}</p>
+                <div class="report-popup-section">
+                    <span class="report-popup-label">Description</span>
+                    <p>${description}</p>
                 </div>
-                ${report.plumber_username ? `
-                    <div class="plumber-info mt-3">
-                        <span class="report-field-label">Assigned to:</span>
-                        <span class="field-value">${report.plumber_username}</span>
+                ${plumberName ? `
+                    <div class="report-popup-note">
+                        <i class="bi bi-person-check"></i>
+                        <span>Assigned plumber: <strong>${plumberName}</strong></span>
                     </div>
-                ` : ''}
+                ` : `
+                    <div class="report-popup-note report-popup-note-muted">
+                        <i class="bi bi-hourglass-split"></i>
+                        <span>Waiting for plumber assignment</span>
+                    </div>
+                `}
             </div>
         </div>
     `;
-};
-
-// At the top of the file, after imports
-const customIcon = (type, name) => {
-  const iconUrls = {
-    'food': Foods,
-    'market': Market,
-    'school': School,
-    'shop': Shop
-  };
-
-  return L.divIcon({
-    className: 'custom-icon',
-    html: `
-      <div class="icon-container">
-        <img 
-          src="${iconUrls[type] || Foods}" 
-          class="establishment-icon" 
-          alt="${type}"
-        />
-        <span class="icon-label">${name}</span>
-      </div>
-    `,
-    iconSize: [120, 32], // Increased width to accommodate the label
-    iconAnchor: [16, 16], // Adjusted to center the icon
-    popupAnchor: [0, -16]
-  });
 };
 
 const iconMap = {
     'food': Foods,
     'market': Market,
     'school': School,
-    'shop': Shop
+    'shop': Shop,
+    'gas': RCF
+};
+
+const DEFAULT_MAP_CENTER = [13.699314763902745, 123.48868054239962];
+
+const getEstimatedTravelMinutes = (distanceInKm) => {
+  if (!Number.isFinite(distanceInKm) || distanceInKm <= 0) {
+    return 0;
+  }
+
+  return Math.max(3, Math.round(distanceInKm * 4));
+};
+
+const ESTABLISHMENT_STYLES = {
+  food: {
+    iconSize: [15, 15],
+    iconAnchor: [15, 30],
+    textColor: '#CD5C08',
+    fontSize: '12px',
+    fontWeight: '200'
+  },
+  market: {
+    iconSize: [15, 15],
+    iconAnchor: [-6, 5],
+    textColor: '#006633',
+    fontSize: '12px',
+    fontWeight: '200'
+  },
+  school: {
+    iconSize: [15, 15],
+    iconAnchor: [-6, 5],
+    textColor: '#000000',
+    fontSize: '12px',
+    fontWeight: '200'
+  },
+  shop: {
+    iconSize: [15, 15],
+    iconAnchor: [-7, 10],
+    textColor: '#006BFF',
+    fontSize: '12px',
+    fontWeight: '200'
+  },
+  gas: {
+    iconSize: [15, 15],
+    iconAnchor: [-7, 10],
+    textColor: '#8B0000',
+    fontSize: '12px',
+    fontWeight: '200'
+  }
 };
 
 const Map = () => {
-  // Add state for graph data
-  const [graphData, setGraphData] = useState({ graph: {}, coordinates: {} });
-  const [isInitialized, setIsInitialized] = useState(false);
-  
-  // Add this state for path information
   const [pathInfo, setPathInfo] = useState({ distance: 0, nodes: [] });
-  
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const locationState = useLocation();
+  const navigate = useNavigate();
   const location = locationState.state?.location;
+  const reportFromState = locationState.state?.report;
   const mapRef = useRef(null);
   const containerRef = useRef(null);
   const pathLayerRef = useRef(null);
@@ -202,77 +253,180 @@ const Map = () => {
   const [tempMarker, setTempMarker] = useState(null);
   const establishmentMarkersRef = useRef([]);
   const [establishments, setEstablishments] = useState({});
+  const establishmentsRef = useRef({});
   const [editingEstablishment, setEditingEstablishment] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [clickedLocation, setClickedLocation] = useState(null);
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showLegend, setShowLegend] = useState(true);
+  const routeBoundsRef = useRef(null);
 
-  // Add Icons function definition before state declarations
-  const Icons = (iconUrl, iconSize, iconAnchor, lat, lng, text = '', textColor = 'black') => {
-    if (!mapRef.current) return null;
-    
-    const marker = L.marker([lat, lng], {
-      icon: L.divIcon({
-        className: 'custom-icon',
-        html: `<div class="icon-container">
-                <img src="${iconUrl}" class="establishment-icon" />
-                <span class="icon-label">${text}</span>
-              </div>`,
-        iconSize: [iconSize[0] + 50, iconSize[1]],
-        iconAnchor: [iconAnchor[0] + 25, iconAnchor[1]]
-      }),
-      establishmentName: text
-    }).addTo(mapRef.current);
+  const incidentCoordinates = parseCoordinatePair(reportFromState?.location || location);
+  const routeDistanceKm = Number.parseFloat(pathInfo.distance) || 0;
+  const routeNodeCount = pathInfo.nodes.length;
+  const estimatedTravelMinutes = getEstimatedTravelMinutes(routeDistanceKm);
+  const destinationLabel = reportFromState?.client_name || 'Selected incident';
+  const destinationAddress = reportFromState?.address || location || 'Waiting for incident coordinates';
+  const routeReady = routeDistanceKm > 0 && routeNodeCount > 0;
 
-  
+  const openReportFromMapPoint = useCallback((lat, lng) => {
+    const formattedCoordinates = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    const today = new Date().toISOString().split('T')[0];
 
-    return marker;
-  };
+    navigate('/report', {
+      state: {
+        prefillLocation: formattedCoordinates,
+        prefillDate: today,
+        prefillAddress: '',
+        prefillSource: 'map-click'
+      }
+    });
+  }, [navigate]);
+
+  useEffect(() => {
+    establishmentsRef.current = establishments;
+  }, [establishments]);
+
+  const clearRouteLayers = useCallback(() => {
+    if (!mapRef.current) {
+      return;
+    }
+
+    if (pathLayerRef.current) {
+      mapRef.current.removeLayer(pathLayerRef.current);
+      pathLayerRef.current = null;
+    }
+
+    if (markersLayerRef.current) {
+      mapRef.current.removeLayer(markersLayerRef.current);
+      markersLayerRef.current = null;
+    }
+  }, []);
+
+  const drawRoute = useCallback((route, nodeCoordinates) => {
+    if (!mapRef.current) {
+      return;
+    }
+
+    clearRouteLayers();
+
+    const segmentLayers = [];
+    const markerLayers = [];
+
+    for (let index = 0; index < route.pathCoordinates.length - 1; index += 1) {
+      const currentPoint = route.pathCoordinates[index];
+      const nextPoint = route.pathCoordinates[index + 1];
+
+      if (!currentPoint || !nextPoint) {
+        continue;
+      }
+
+      segmentLayers.push(
+        L.polyline([currentPoint, nextPoint], {
+          color: '#dc3545',
+          weight: 4,
+          opacity: 0.9,
+        })
+      );
+    }
+
+    route.path
+      .filter((nodeId) => nodeCoordinates[nodeId])
+      .forEach((nodeId) => {
+        const [lat, lng] = nodeCoordinates[nodeId];
+        const nodeMarker = L.circleMarker([lat, lng], {
+          radius: 5,
+          fillColor: '#ff0000',
+          color: '#000',
+          weight: 1,
+          opacity: 1,
+          fillOpacity: 0.85,
+        });
+
+        nodeMarker.bindTooltip(nodeId);
+        markerLayers.push(nodeMarker);
+      });
+
+    if (route.snappedPoint) {
+      const [snappedLat, snappedLng] = route.snappedPoint;
+      const snappedMarker = L.circleMarker([snappedLat, snappedLng], {
+        radius: 6,
+        fillColor: '#f59e0b',
+        color: '#7c2d12',
+        weight: 1,
+        opacity: 1,
+        fillOpacity: 0.9,
+      });
+
+      snappedMarker.bindTooltip('Road snap point');
+      markerLayers.push(snappedMarker);
+    }
+
+    pathLayerRef.current = L.layerGroup(segmentLayers).addTo(mapRef.current);
+    markersLayerRef.current = L.layerGroup(markerLayers).addTo(mapRef.current);
+    routeBoundsRef.current = route.pathCoordinates.length > 1
+      ? L.latLngBounds(route.pathCoordinates)
+      : null;
+  }, [clearRouteLayers]);
+
+  const focusRoute = useCallback(() => {
+    if (mapRef.current && routeBoundsRef.current && routeBoundsRef.current.isValid()) {
+      mapRef.current.fitBounds(routeBoundsRef.current, { padding: [70, 70] });
+    }
+  }, []);
+
+  const focusIncident = useCallback(() => {
+    if (mapRef.current && incidentCoordinates) {
+      mapRef.current.flyTo(incidentCoordinates, 18, { duration: 1.1 });
+    }
+  }, [incidentCoordinates]);
+
+  const focusOffice = useCallback(() => {
+    if (mapRef.current) {
+      mapRef.current.flyTo(DEFAULT_MAP_CENTER, 17, { duration: 1.1 });
+    }
+  }, []);
+
+  const copyRouteSummary = useCallback(async () => {
+    if (!routeReady || !navigator?.clipboard) {
+      return;
+    }
+
+    const routeSummary = [
+      `Destination: ${destinationLabel}`,
+      `Address: ${destinationAddress}`,
+      `Distance: ${pathInfo.distance} km`,
+      `ETA: ${estimatedTravelMinutes} min`,
+      `Path: ${pathInfo.nodes.join(' -> ')}`,
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(routeSummary);
+    } catch (copyError) {
+      console.error('Failed to copy route summary:', copyError);
+    }
+  }, [destinationAddress, destinationLabel, estimatedTravelMinutes, pathInfo.distance, pathInfo.nodes, routeReady]);
 
   const handleAddEstablishment = async () => {
-    if (newEstablishment.name && clickedLocation) {
+    const lat = Number(newEstablishment.lat || clickedLocation?.lat);
+    const lng = Number(newEstablishment.lng || clickedLocation?.lng);
+
+    if (newEstablishment.name && isValidCoordinate(lat, lng)) {
       try {
-        const response = await fetch('http://localhost:5000/api/locations', {
+        const response = await fetch(apiUrl('/api/locations'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            location: `${clickedLocation.lat}, ${clickedLocation.lng}`,
+            location: `${lat}, ${lng}`,
             location_name: newEstablishment.name,
             type: newEstablishment.type
           })
         });
 
         if (response.ok) {
-          // Create marker using createIcon function
-          const iconUrl = iconMap[newEstablishment.type] || Foods;
-          const marker = createIcon(
-            iconUrl,
-            establishmentStyles[newEstablishment.type]?.iconSize || [20, 20],
-            establishmentStyles[newEstablishment.type]?.iconAnchor || [15, 30],
-            clickedLocation.lat,
-            clickedLocation.lng,
-            newEstablishment.name,
-            establishmentStyles[newEstablishment.type]?.textColor || '#333'
-          );
-
-          if (marker) {
-            marker.addTo(mapRef.current);
-            establishmentMarkersRef.current.push(marker);
-          }
-
-          // Update establishments state
-          setEstablishments(prev => ({
-            ...prev,
-            [newEstablishment.name]: {
-              lat: clickedLocation.lat,
-              lng: clickedLocation.lng,
-              type: newEstablishment.type
-            }
-          }));
-
-          setShowAddModal(false);
+          await fetchEstablishments();
+          setShowEstablishmentModal(false);
           setClickedLocation(null);
           setNewEstablishment({
             name: '',
@@ -280,6 +434,11 @@ const Map = () => {
             lat: '',
             lng: ''
           });
+
+          if (tempMarker && mapRef.current) {
+            mapRef.current.removeLayer(tempMarker);
+            setTempMarker(null);
+          }
         } else {
           throw new Error('Failed to add establishment');
         }
@@ -287,59 +446,13 @@ const Map = () => {
         console.error('Error adding establishment:', error);
         alert('Failed to add establishment. Please try again.');
       }
+    } else {
+      alert('Please provide a name and valid coordinates for the establishment.');
     }
-  };
-
-  // Add establishment style configurations
-  const establishmentStyles = {
-    food: {
-      iconSize: [15, 15],
-      iconAnchor: [15, 30],
-      textColor: '#CD5C08',
-      fontSize: '12px',
-      fontWeight: '200'
-    },
-    market: {
-      iconSize: [15, 15],
-      iconAnchor: [-6, 5],
-      textColor: '#006633',
-      fontSize: '12px',
-      fontWeight: '200'
-    },
-    school: {
-      iconSize: [15, 15],
-      iconAnchor: [-6, 5],
-      textColor: '#000000',
-      fontSize: '12px',
-      fontWeight: '200'
-    },
-    shop: {
-      iconSize: [15, 15],
-      iconAnchor: [-7, 10],
-      textColor: '#006BFF',
-      fontSize: '12px',
-      fontWeight: '200'
-    }
-  };
-
-  // Location-specific overrides
-  const locationOverrides = {
-    'Isang Cusina': {
-      iconSize: [15, 15],
-      iconAnchor: [15, 30],
-      textColor: '#CD5C08',
-      fontSize: '12px',
-      fontWeight: '200'
-     
-    },
-    'Jollibee': {
-      
-    },
-    // Add more specific location overrides as needed
   };
 
   // Modify fetchEstablishments to handle object structure
-  const fetchEstablishments = async () => {
+  const fetchEstablishments = useCallback(async () => {
     try {
         // Clear existing markers
         establishmentMarkersRef.current.forEach(marker => {
@@ -349,10 +462,11 @@ const Map = () => {
         });
         establishmentMarkersRef.current = [];
 
-        const response = await fetch('http://localhost:5000/api/locations');
+        const response = await fetch(apiUrl('/api/locations'));
         if (response.ok) {
             const locations = await response.json();
             setEstablishments(locations);
+            establishmentsRef.current = locations;
             
             // Create markers for each location
             Object.entries(locations).forEach(([name, data]) => {
@@ -361,12 +475,12 @@ const Map = () => {
                 
                 const marker = createIcon(
                     iconUrl,
-                    establishmentStyles[type]?.iconSize || [20, 20],
-                    establishmentStyles[type]?.iconAnchor || [15, 30],
+                    ESTABLISHMENT_STYLES[type]?.iconSize || [20, 20],
+                    ESTABLISHMENT_STYLES[type]?.iconAnchor || [15, 30],
                     parseFloat(lat),
                     parseFloat(lng),
                     name,
-                    establishmentStyles[type]?.textColor || '#333'
+                    ESTABLISHMENT_STYLES[type]?.textColor || '#333'
                 );
 
                 if (marker) {
@@ -378,7 +492,7 @@ const Map = () => {
     } catch (error) {
         console.error('Error fetching establishments:', error);
     }
-};
+  }, []);
 
   // Add the text marker function
   const addTextMarker = (lat, lng, text, rotation = 0, fontSize = '16px', color = 'black', backgroundColor = 'transparent', padding = '5px', borderRadius = '0px') => {
@@ -419,8 +533,8 @@ const Map = () => {
 
     marker.bindPopup(popupContent, {
         className: 'report-popup',
-        maxWidth: 320,
-        minWidth: 280,
+        maxWidth: 356,
+        minWidth: 304,
         autoPan: true,
         closeButton: true
     });
@@ -437,14 +551,10 @@ const Map = () => {
           throw new Error('Failed to initialize graph data - invalid data structure');
         }
         console.log('Graph data initialized:', data);
-        setGraphData(data);
-        setIsInitialized(true);
 
         if (!mapRef.current && containerRef.current) {
           // Initialize map after graph data is loaded
-          const [lat, lng] = locationState.state?.location ? 
-            locationState.state.location.split(',').map(num => parseFloat(num.trim())) : 
-            [13.699314763902745, 123.48868054239962];
+          const [lat, lng] = parseCoordinatePair(location) || DEFAULT_MAP_CENTER;
 
           mapRef.current = L.map(containerRef.current).setView([lat, lng], 17);
 
@@ -456,7 +566,7 @@ const Map = () => {
 
           // Add window function for edit establishment
           window.handleEditEstablishment = (name) => {
-            const establishment = establishments[name];
+            const establishment = establishmentsRef.current[name];
             if (establishment) {
               setEditingEstablishment({
                 name: name,
@@ -472,7 +582,7 @@ const Map = () => {
           window.handleDeleteEstablishment = async (name) => {
             if (window.confirm(`Are you sure you want to delete ${name}?`)) {
               try {
-                const response = await fetch(`http://localhost:5000/api/locations/${name}`, {
+                const response = await fetch(apiUrl(`/api/locations/${name}`), {
                   method: 'DELETE'
                 });
 
@@ -509,33 +619,32 @@ const Map = () => {
           // Add click handler to map
           mapRef.current.on('click', (e) => {
             const { lat, lng } = e.latlng;
-            
-            // Create a popup with establishment type options
+
+            setClickedLocation({ lat, lng });
+            setNewEstablishment((prev) => ({
+              ...prev,
+              name: '',
+              type: 'food',
+              lat: lat.toFixed(6),
+              lng: lng.toFixed(6)
+            }));
+
             const popupContent = `
-              <div class="add-establishment-popup">
-                <h6 class="mb-2">Add Establishment</h6>
-                <div class="mb-2">
-                  <input type="text" class="form-control form-control-sm establishment-name-input" placeholder="Establishment name" />
+              <div class="clicked-location-popup">
+                <span class="clicked-location-kicker">Map action</span>
+                <h6>Selected map point</h6>
+                <p>Choose what you want to do with this exact location.</p>
+                <div class="clicked-location-coordinates">
+                  <i class="bi bi-geo-alt-fill"></i>
+                  <span>${lat.toFixed(6)}, ${lng.toFixed(6)}</span>
                 </div>
-                <div class="establishment-type-buttons">
-                  <button class="btn btn-sm btn-outline-primary me-1 mb-1" data-type="food">
-                    <i class="bi bi-cup-hot"></i> Food
+                <div class="clicked-location-actions">
+                  <button class="btn btn-sm btn-primary clicked-location-report-btn">
+                    <i class="bi bi-plus-circle"></i> Issue report here
                   </button>
-                  <button class="btn btn-sm btn-outline-primary me-1 mb-1" data-type="market">
-                    <i class="bi bi-shop"></i> Market
+                  <button class="btn btn-sm btn-outline-primary clicked-location-establishment-btn">
+                    <i class="bi bi-building-add"></i> Add establishment
                   </button>
-                  <button class="btn btn-sm btn-outline-primary me-1 mb-1" data-type="school">
-                    <i class="bi bi-book"></i> School
-                  </button>
-                  <button class="btn btn-sm btn-outline-primary me-1 mb-1" data-type="shop">
-                    <i class="bi bi-bag"></i> Shop
-                  </button>
-                  <button class="btn btn-sm btn-outline-primary mb-1" data-type="gas">
-                    <i class="bi bi-fuel-pump"></i> Gas
-                  </button>
-                </div>
-                <div class="coordinates-display mt-2">
-                  <small class="text-muted">Location: ${lat.toFixed(6)}, ${lng.toFixed(6)}</small>
                 </div>
               </div>
             `;
@@ -545,75 +654,27 @@ const Map = () => {
               .setContent(popupContent)
               .openOn(mapRef.current);
 
-            // Add click handlers after popup is added to DOM
             setTimeout(() => {
               const container = popup.getElement();
               if (!container) return;
 
-              const nameInput = container.querySelector('.establishment-name-input');
-              const typeButtons = container.querySelectorAll('.establishment-type-buttons button');
+              const reportButton = container.querySelector('.clicked-location-report-btn');
+              const establishmentButton = container.querySelector('.clicked-location-establishment-btn');
 
-              typeButtons.forEach(button => {
-                button.addEventListener('click', async () => {
-                  const name = nameInput.value.trim();
-                  const type = button.getAttribute('data-type');
-
-                  if (!name) {
-                    alert('Please enter an establishment name');
-                    return;
-                  }
-
-                  try {
-                    const response = await fetch('http://localhost:5000/api/locations', {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                      },
-                      body: JSON.stringify({
-                        location: `${lat}, ${lng}`,
-                        location_name: name,
-                        type: type
-                      })
-                    });
-
-                    if (response.ok) {
-                      // Create marker using createIcon function
-                      const iconUrl = iconMap[type] || Foods;
-                      const marker = createIcon(
-                        iconUrl,
-                        establishmentStyles[type]?.iconSize || [20, 20],
-                        establishmentStyles[type]?.iconAnchor || [15, 30],
-                        lat,
-                        lng,
-                        name,
-                        establishmentStyles[type]?.textColor || '#333'
-                      );
-
-                      if (marker) {
-                        marker.addTo(mapRef.current);
-                        establishmentMarkersRef.current.push(marker);
-                      }
-
-                      // Update establishments state
-                      setEstablishments(prev => ({
-                        ...prev,
-                        [name]: {
-                          lat: lat,
-                          lng: lng,
-                          type: type
-                        }
-                      }));
-
-                      mapRef.current.closePopup();
-                    } else {
-                      throw new Error('Failed to add establishment');
-                    }
-                  } catch (error) {
-                    console.error('Error adding establishment:', error);
-                    alert('Failed to add establishment. Please try again.');
-                  }
+              if (reportButton) {
+                reportButton.addEventListener('click', () => {
+                  mapRef.current.closePopup();
+                  openReportFromMapPoint(lat, lng);
                 });
-              });
+              }
+
+              if (establishmentButton) {
+                establishmentButton.addEventListener('click', () => {
+                  mapRef.current.closePopup();
+                  setClickedLocation({ lat, lng });
+                  setShowEstablishmentModal(true);
+                });
+              }
             }, 100);
           });
 
@@ -640,8 +701,8 @@ const Map = () => {
           addTextMarker(13.6988, 13.6935, 'San Isidro', -1, '12px', '#9F8383');
 
           // If we have a report location, show it and open popup automatically
-          if (locationState.state?.report) {
-            const report = locationState.state.report;
+          if (reportFromState) {
+            const report = reportFromState;
             console.log('Report coordinates:', report.location);
             
             if (!report.location) {
@@ -650,12 +711,14 @@ const Map = () => {
             }
             
             // Parse location string to get coordinates
-            const [reportLat, reportLng] = report.location.split(',').map(coord => parseFloat(coord.trim()));
+            const reportCoordinates = parseCoordinatePair(report.location);
             
-            if (isNaN(reportLat) || isNaN(reportLng)) {
+            if (!reportCoordinates) {
               console.error('Invalid coordinates in report:', report.location);
               return;
             }
+
+            const [reportLat, reportLng] = reportCoordinates;
 
             // Add report marker with popup
             const reportMarker = createReportMarker(report, [reportLat, reportLng]);
@@ -668,108 +731,34 @@ const Map = () => {
               mapRef.current.setView([reportLat + 0.0005, reportLng], 18);
             }, 500);
 
-            // Find start and end nodes
-            const startNode = 'A1';
-            const endNode = findNearestNode(reportLat, reportLng, data.coordinates);
+            const route = getRouteToPoint({
+              network: data.graph,
+              nodeCoordinates: data.coordinates,
+              startLat: DEFAULT_MAP_CENTER[0],
+              startLng: DEFAULT_MAP_CENTER[1],
+              endLat: reportLat,
+              endLng: reportLng,
+            });
             
-            if (!endNode) {
-              console.error('Could not find nearest node to report location');
-              return;
-            }
+            console.log('Calculated route:', route);
             
-            console.log('Path calculation:', { startNode, endNode });
-            
-            // Calculate path using Dijkstra's algorithm
-            const { path, distance } = dijkstra(data.graph, startNode, endNode);
-            console.log('Calculated path:', path);
-            console.log('Path distance:', distance);
-            
-            if (path.length > 0) {
-                // Clear any existing path
-                if (pathLayerRef.current) {
-                    mapRef.current.removeLayer(pathLayerRef.current);
-                }
-                if (markersLayerRef.current) {
-                    markersLayerRef.current.forEach(marker => mapRef.current.removeLayer(marker));
-                }
+            if (route.path.length > 0 && Number.isFinite(route.distance)) {
+                drawRoute(route, data.coordinates);
                 
-                // Create arrays to store new layers
-                const newPathSegments = [];
-                const newNodeMarkers = [];
-                
-                // Draw path segments
-                for (let i = 0; i < path.length - 1; i++) {
-                    const node1 = path[i];
-                    const node2 = path[i + 1];
-                    
-                    if (!data.coordinates[node1] || !data.coordinates[node2]) {
-                        console.error('Missing coordinates for nodes:', { node1, node2 });
-                        continue;
-                    }
-                    
-                    const [lat1, lng1] = data.coordinates[node1];
-                    const [lat2, lng2] = data.coordinates[node2];
-                    
-                    console.log(`Drawing path segment from ${node1} (${lat1},${lng1}) to ${node2} (${lat2},${lng2})`);
-                    
-                    const pathSegment = L.polyline(
-                        [[lat1, lng1], [lat2, lng2]],
-                        { color: 'red', weight: 3 }
-                    ).addTo(mapRef.current);
-                    
-                    newPathSegments.push(pathSegment);
-                    
-                    // Add marker for each node
-                    const nodeMarker = L.circleMarker([lat1, lng1], {
-                        radius: 5,
-                        fillColor: '#ff0000',
-                        color: '#000',
-                        weight: 1,
-                        opacity: 1,
-                        fillOpacity: 0.8
-                    }).addTo(mapRef.current);
-                    
-                    nodeMarker.bindTooltip(node1);
-                    newNodeMarkers.push(nodeMarker);
-                }
-                
-                // Add marker for the last node
-                const lastNode = path[path.length - 1];
-                if (data.coordinates[lastNode]) {
-                    const [lastLat, lastLng] = data.coordinates[lastNode];
-                    const lastNodeMarker = L.circleMarker([lastLat, lastLng], {
-                        radius: 5,
-                        fillColor: '#ff0000',
-                        color: '#000',
-                        weight: 1,
-                        opacity: 1,
-                        fillOpacity: 0.8
-                    }).addTo(mapRef.current);
-                    lastNodeMarker.bindTooltip(lastNode);
-                    newNodeMarkers.push(lastNodeMarker);
-                }
-                
-                // Update state with new layers
-                pathLayerRef.current = L.layerGroup(newPathSegments);
-                markersLayerRef.current = newNodeMarkers;
-                
-                // Update path information
                 setPathInfo({
-                    distance: distance.toFixed(2),
-                    nodes: path
+                    distance: route.distance.toFixed(2),
+                    nodes: route.displayNodes
                 });
                 
-                // Fit bounds to include the entire path
-                const pathCoordinates = path
-                    .map(node => data.coordinates[node])
-                    .filter(coords => coords); // Filter out any undefined coordinates
+                const pathCoordinates = [DEFAULT_MAP_CENTER, ...route.pathCoordinates].filter(Boolean);
                 
-                if (pathCoordinates.length > 0) {
+                if (pathCoordinates.length > 1) {
                     const bounds = L.latLngBounds(pathCoordinates);
                     mapRef.current.fitBounds(bounds, { padding: [50, 50] });
                 }
             } else {
                 console.error('No valid path found');
+                clearRouteLayers();
                 setPathInfo({
                     distance: '0',
                     nodes: []
@@ -786,85 +775,49 @@ const Map = () => {
     };
 
     initializeMap();
-  }, [location, locationState.state?.report]);
+  }, [clearRouteLayers, drawRoute, fetchEstablishments, location, openReportFromMapPoint, reportFromState]);
 
-  // Add this function inside the Map component
-  const drawPath = (path) => {
-    // Clear existing path and markers
-    if (pathLayerRef.current) {
-        mapRef.current.removeLayer(pathLayerRef.current);
-    }
-    if (markersLayerRef.current) {
-        mapRef.current.removeLayer(markersLayerRef.current);
-    }
-    
-    // Create layers
-    pathLayerRef.current = L.layerGroup().addTo(mapRef.current);
-    markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
-    
-    // Draw path segments
-    for (let i = 0; i < path.length - 1; i++) {
-        const [lat1, lng1] = coordinates[path[i]];
-        const [lat2, lng2] = coordinates[path[i + 1]];
-    
-        // Draw path segment with solid red line
-        L.polyline([[lat1, lng1], [lat2, lng2]], {
-        color: '#FF0000',
-        weight: 4,
-        opacity: 0.8,
-        smoothFactor: 1
-        }).addTo(pathLayerRef.current);
-    
-        // Add node markers
-        L.circle([lat1, lng1], {
-        color: '#FF0000',
-        fillColor: '#FF0000',
-        fillOpacity: 0.7,
-        radius: 5
-        }).addTo(markersLayerRef.current);
-    }
-    
-    // Add final node marker
-    const [lastLat, lastLng] = coordinates[path[path.length - 1]];
-    L.circle([lastLat, lastLng], {
-        color: '#FF0000',
-        fillColor: '#FF0000',
-        fillOpacity: 0.7,
-        radius: 5
-    }).addTo(markersLayerRef.current);
-    
-    // Add path distance information
-    let totalDistance = 0;
-    const pathPoints = [];
-    
-    for (let i = 0; i < path.length - 1; i++) {
-        const [lat1, lng1] = coordinates[path[i]];
-        const [lat2, lng2] = coordinates[path[i + 1]];
-        const distance = mapRef.current.distance([lat1, lng1], [lat2, lng2]);
-        totalDistance += distance;
-        pathPoints.push(path[i]);
-    }
-    pathPoints.push(path[path.length - 1]);
+  useEffect(() => () => {
+    clearRouteLayers();
 
-    // Update path information state
-    setPathInfo({
-        distance: (totalDistance / 1000).toFixed(2),
-        nodes: pathPoints
-    });
+    if (mapRef.current) {
+      mapRef.current.off();
+      mapRef.current.remove();
+      mapRef.current = null;
+    }
+  }, [clearRouteLayers]);
+
+  const isValidCoordinate = (lat, lng) => {
+    return !Number.isNaN(lat) && !Number.isNaN(lng) &&
+           Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   };
 
   // Add this new function to handle manual coordinate input
   const handleCoordinateInput = (e) => {
     const value = e.target.value;
-    const coords = value.split(',').map(coord => coord.trim());
-    
-    if (coords.length === 2 && coords.every(coord => !isNaN(coord) && Math.abs(coord) <= 180)) {
-        const [lat, lng] = coords;
-        setNewEstablishment(prev => ({
-            ...prev,
-            lat,
-            lng
-        }));
+    const coords = value.split(',').map((coord) => coord.trim());
+
+    if (coords.length === 2) {
+        const lat = Number(coords[0]);
+        const lng = Number(coords[1]);
+
+        if (!isValidCoordinate(lat, lng)) {
+            return;
+        }
+
+        if (e.target.id === 'editCoordinates') {
+            setEditingEstablishment((prev) => ({
+                ...prev,
+                lat,
+                lng
+            }));
+        } else {
+            setNewEstablishment((prev) => ({
+                ...prev,
+                lat,
+                lng
+            }));
+        }
 
         if (tempMarker) {
             mapRef.current.removeLayer(tempMarker);
@@ -874,52 +827,12 @@ const Map = () => {
         setTempMarker(marker);
         mapRef.current.setView([lat, lng], 18);
     }
-};
-
-  // Inside your Map component where you create establishment markers
-  const createEstablishmentMarker = (establishment) => {
-    const iconHtml = `
-      <div class="icon-container">
-        <img 
-          src="${getEstablishmentIcon(establishment.type)}" 
-          class="establishment-icon" 
-          alt="${establishment.type}"
-        />
-        <span class="icon-label">${establishment.name}</span>
-      </div>
-    `;
-
-    const icon = L.divIcon({
-      html: iconHtml,
-      className: 'custom-icon',
-      iconSize: null
-    });
-
-    return L.marker([establishment.lat, establishment.lng], { icon });
-  };
-
-  // Helper function to get icon URL based on establishment type
-  const getEstablishmentIcon = (type) => {
-    switch (type) {
-      case 'food':
-        return '/icons/restaurant.png';
-      case 'market':
-        return '/icons/market.png';
-      case 'school':
-        return '/icons/school.png';
-      case 'shop':
-        return '/icons/shop.png';
-      case 'gas':
-        return RCF;
-      default:
-        return '/icons/default.png';
-    }
   };
 
   // Add this function to handle establishment updates
   const handleUpdateEstablishment = async () => {
     try {
-      const response = await fetch(`http://localhost:5000/api/locations/${editingEstablishment.name}`, {
+      const response = await fetch(apiUrl(`/api/locations/${editingEstablishment.name}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -954,269 +867,162 @@ const Map = () => {
     }
   };
 
-  // Helper function to determine establishment type from icon URL
-  const getEstablishmentType = (iconUrl) => {
-    if (iconUrl === Foods) return 'food';
-    if (iconUrl === Market) return 'market';
-    if (iconUrl === School) return 'school';
-    if (iconUrl === Shop) return 'shop';
-    if (iconUrl === RCF) return 'gas';
-    return iconUrl;
-  };
-
-  const isValidCoordinate = (lat, lng) => {
-    return !isNaN(lat) && !isNaN(lng) && 
-           Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-  };
-
-  // Add new establishment modal
-  const AddEstablishmentModal = () => (
-    <>
-      <div className="map-modal show">
-        <div className="map-modal-dialog">
-          <div className="map-modal-content">
-            <div className="map-modal-header">
-              <h5 className="map-modal-title">
-                <i className="bi bi-building-add me-2"></i>
-                Add New Establishment
-              </h5>
-              <button 
-                type="button" 
-                className="map-modal-close"
-                onClick={() => {
-                  setShowAddModal(false);
-                  setClickedLocation(null);
-                }}
-              >
-                <i className="bi bi-x-lg"></i>
-              </button>
-            </div>
-            <div className="map-modal-body">
-              <div className="establishment-form">
-                <div className="form-floating mb-3">
-                  <input 
-                    type="text"
-                    className="form-control"
-                    id="establishmentName"
-                    placeholder="Enter establishment name"
-                    value={newEstablishment.name}
-                    onChange={(e) => setNewEstablishment(prev => ({
-                      ...prev,
-                      name: e.target.value
-                    }))}
-                  />
-                  <label htmlFor="establishmentName">Establishment Name</label>
+  return (
+    <div className="admin-map-page">
+      <div className="admin-map-layout">
+        <motion.aside
+          className="admin-map-sidebar"
+          initial={{ opacity: 0, x: -18 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.45, ease: 'easeOut' }}
+        >
+          <div className="admin-map-sidebar-scroll">
+            <motion.section
+              className="admin-map-card admin-map-card-spotlight"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.14, duration: 0.45 }}
+            >
+              <div className="admin-map-card-header">
+                <div>
+                  <span className="admin-map-card-kicker">Destination</span>
+                  <h2>{destinationLabel}</h2>
                 </div>
+                <button type="button" className="admin-map-icon-button" onClick={focusIncident} disabled={!incidentCoordinates}>
+                  <i className="bi bi-crosshair2"></i>
+                </button>
+              </div>
+              <p className="admin-map-address">
+                <i className="bi bi-geo-alt-fill"></i>
+                {destinationAddress}
+              </p>
+              <div className="admin-map-metrics">
+                <div className="admin-map-metric">
+                  <span>Distance</span>
+                  <strong>{routeReady ? `${pathInfo.distance} km` : '--'}</strong>
+                </div>
+                <div className="admin-map-metric">
+                  <span>ETA</span>
+                  <strong>{routeReady ? `${estimatedTravelMinutes} min` : '--'}</strong>
+                </div>
+                <div className="admin-map-metric">
+                  <span>Route nodes</span>
+                  <strong>{routeReady ? routeNodeCount : '--'}</strong>
+                </div>
+              </div>
+            </motion.section>
 
-                <div className="establishment-type-selector mb-3">
-                  <label className="form-label">Type of Establishment</label>
-                  <div className="type-options">
+            <motion.section
+              className="admin-map-card"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.45 }}
+            >
+              <div className="admin-map-card-header">
+                <div>
+                  <span className="admin-map-card-kicker">Quick actions</span>
+                  <h2>Operate the map faster</h2>
+                </div>
+              </div>
+              <div className="admin-map-actions-grid">
+                <button type="button" className="admin-map-action" onClick={() => window.history.back()}>
+                  <i className="bi bi-arrow-left-circle"></i>
+                  <span>Back to reports</span>
+                </button>
+                <button type="button" className="admin-map-action" onClick={focusRoute} disabled={!routeReady}>
+                  <i className="bi bi-bounding-box-circles"></i>
+                  <span>Fit route</span>
+                </button>
+                <button type="button" className="admin-map-action" onClick={focusIncident} disabled={!incidentCoordinates}>
+                  <i className="bi bi-pin-map"></i>
+                  <span>Focus incident</span>
+                </button>
+                <button type="button" className="admin-map-action" onClick={focusOffice}>
+                  <i className="bi bi-house-door"></i>
+                  <span>Office origin</span>
+                </button>
+                <button type="button" className="admin-map-action" onClick={copyRouteSummary} disabled={!routeReady}>
+                  <i className="bi bi-clipboard-check"></i>
+                  <span>Copy summary</span>
+                </button>
+                <button type="button" className="admin-map-action" onClick={() => setShowLegend((current) => !current)}>
+                  <i className="bi bi-palette2"></i>
+                  <span>{showLegend ? 'Hide legend' : 'Show legend'}</span>
+                </button>
+              </div>
+            </motion.section>
+
+            <AnimatePresence initial={false}>
+              {showLegend && (
+                <motion.section
+                  className="admin-map-card"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.28 }}
+                >
+                  <div className="admin-map-card-header">
+                    <div>
+                      <span className="admin-map-card-kicker">Legend</span>
+                      <h2>Map semantics</h2>
+                    </div>
+                  </div>
+                  <div className="admin-map-legend">
                     {[
-                      { value: 'food', icon: 'bi-cup-hot', label: 'Food' },
-                      { value: 'market', icon: 'bi-shop', label: 'Market' },
-                      { value: 'school', icon: 'bi-book', label: 'School' },
-                      { value: 'shop', icon: 'bi-bag', label: 'Shop' },
-                      { value: 'gas', icon: 'bi-fuel-pump', label: 'Gas Station' }
-                    ].map(type => (
-                      <div 
-                        key={type.value}
-                        className={`type-option ${newEstablishment.type === type.value ? 'selected' : ''}`}
-                        onClick={() => setNewEstablishment(prev => ({ ...prev, type: type.value }))}
-                      >
-                        <i className={`bi ${type.icon}`}></i>
-                        <span>{type.label}</span>
+                      { src: Foods, label: 'Food establishments' },
+                      { src: Market, label: 'Markets' },
+                      { src: School, label: 'Educational institutions' },
+                      { src: Shop, label: 'Shops' },
+                      { src: RCF, label: 'Gas stations' },
+                    ].map((item) => (
+                      <div key={item.label} className="admin-map-legend-item">
+                        <img src={item.src} alt={item.label} />
+                        <span>{item.label}</span>
                       </div>
                     ))}
                   </div>
-                </div>
+                </motion.section>
+              )}
+            </AnimatePresence>
 
-                <div className="form-floating mb-3">
-                  <input 
-                    type="text"
-                    className="form-control"
-                    id="coordinates"
-                    value={`${clickedLocation?.lat.toFixed(6)}, ${clickedLocation?.lng.toFixed(6)}`}
-                    disabled
-                  />
-                  <label htmlFor="coordinates">Coordinates</label>
-                </div>
-              </div>
-            </div>
-            <div className="map-modal-footer">
-              <button 
-                type="button" 
-                className="btn btn-outline-secondary"
-                onClick={() => {
-                  setShowAddModal(false);
-                  setClickedLocation(null);
-                }}
-              >
-                Cancel
-              </button>
-              <button 
-                type="button" 
-                className="btn btn-primary"
-                onClick={() => handleAddEstablishment()}
-                disabled={!newEstablishment.name}
-              >
-                <i className="bi bi-plus-circle me-1"></i>
-                Add Establishment
-              </button>
-            </div>
           </div>
-        </div>
-      </div>
-      <div className="map-modal-backdrop"></div>
-    </>
-  );
+        </motion.aside>
 
-  return (
-    <div className="container-fluid p-0">
-      <div className="row g-0">
-        {/* Sidebar */}
-        <div className="col-md-3 bg-light border-end" style={{ height: '100vh', overflowY: 'auto' }}>
-          <div className="p-4">
-            <h4 className="mb-4 text-primary">Navigation Panel</h4>
-            
-            {/* Location Info */}
-            <div className="card mb-4 shadow-sm">
-              <div className="card-body">
-                <h5 className="card-title text-secondary">Current Location</h5>
-                <p className="card-text">
-                  <i className="bi bi-geo-alt-fill text-danger me-2"></i>
-                  {location || 'Loading...'}
-                </p>
-              </div>
-            </div>
+        <motion.section
+          className="admin-map-stage"
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+        >
+          
 
-            {/* Legend */}
-            <div className="card mb-4 shadow-sm">
-              <div className="card-header bg-primary text-white">
-                <h6 className="mb-0">Map Legend</h6>
-              </div>
-              <div className="card-body">
-                <div className="d-flex align-items-center mb-2">
-                  <img src={Foods} alt="Food" style={{ width: '20px', marginRight: '10px' }} />
-                  <span>Food Establishments</span>
-                </div>
-                <div className="d-flex align-items-center mb-2">
-                  <img src={Market} alt="Market" style={{ width: '20px', marginRight: '10px' }} />
-                  <span>Markets</span>
-                </div>
-                <div className="d-flex align-items-center mb-2">
-                  <img src={School} alt="School" style={{ width: '20px', marginRight: '10px' }} />
-                  <span>Educational Institutions</span>
-                </div>
-                <div className="d-flex align-items-center mb-2">
-                  <img src={Shop} alt="Shop" style={{ width: '20px', marginRight: '10px' }} />
-                  <span>Shops</span>
-                </div>
-                <div className="d-flex align-items-center">
-                  <img src={RCF} alt="Gas" style={{ width: '20px', marginRight: '10px' }} />
-                  <span>Gas Stations</span>
-                </div>
-              </div>
-            </div>
+          <div className="admin-map-canvas-shell">
+            <div ref={containerRef} className="admin-map-canvas" />
 
-            {/* Navigation Controls */}
-            <div className="card shadow-sm mb-4">
-              <div className="card-header bg-primary text-white">
-                <h6 className="mb-0">Controls</h6>
-              </div>
-              <div className="card-body"> 
-                <button 
-                  className="btn btn-outline-primary mb-2 w-100"
-                  onClick={() => window.history.back()}
+            {isLoading && (
+              <div className="admin-map-loading">
+                <motion.div
+                  className="admin-map-loading-card"
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
                 >
-                  <i className="bi bi-arrow-left me-2"></i>
-                  Back to Reports
-                </button>
-                <button 
-                  className="btn btn-outline-secondary w-100"
-                  onClick={() => {
-                    if (mapRef.current) {
-                      mapRef.current.setView([13.699314763902745, 123.48868054239962], 17);
-                    }
-                  }}>
-                  <i className="bi bi-house me-2"></i>
-                  Reset View
-                </button>
+                  <div className="spinner-border text-primary mb-3" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                  </div>
+                  <h3>Preparing the map workspace</h3>
+                  <p>Loading graph data, establishments, and the latest route overlay.</p>
+                </motion.div>
               </div>
-            </div>
+            )}
 
-            {/* Path Information Panel */}
-            {pathInfo.distance > 0 && (
-              <div className="card shadow-sm">
-                <div className="card-header bg-danger text-white">
-                  <h6 className="mb-0">
-                    <i className="bi bi-graph-up me-2"></i>
-                    Shortest Path Information
-                  </h6>
-                </div>
-                <div className="card-body">
-                  <div className="mb-3">
-                    <strong>Total Distance:</strong>
-                    <span className="ms-2">{pathInfo.distance} km</span>
-                  </div>
-                  <div>
-                    <strong>Path Sequence:</strong>
-                    <div className="mt-2" style={{ maxHeight: '150px', overflowY: 'auto' }}>
-                      {pathInfo.nodes.map((node, index) => (
-                        <div key={node} className="d-flex align-items-center mb-1">
-                          <i className="bi bi-circle-fill text-danger me-2" style={{ fontSize: '8px' }}></i>
-                          <span>Node {node}</span>
-                          {index < pathInfo.nodes.length - 1 && (
-                            <i className="bi bi-arrow-down ms-2" style={{ fontSize: '12px' }}></i>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+            {error && (
+              <div className="admin-map-error" role="alert">
+                <i className="bi bi-exclamation-triangle-fill"></i>
+                <span>{error}</span>
               </div>
             )}
           </div>
-        </div>
-
-        {/* Map Container */}
-        <div className="col-md-9 position-relative">
-          <div 
-            ref={containerRef} 
-            style={{ 
-              height: '100vh',
-              width: '100%'
-            }}
-          />
-          
-          {/* Loading Overlay */}
-          {isLoading && (
-            <div 
-              className="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
-              style={{ 
-                backgroundColor: 'rgba(255, 255, 255, 0.8)',
-                zIndex: 1000
-              }}
-            >
-              <div className="text-center">
-                <div className="spinner-border text-primary mb-2" role="status">
-                  <span className="visually-hidden">Loading...</span>
-                </div>
-                <div>Loading map...</div>
-              </div>
-            </div>
-          )}
-
-          {/* Error Message */}
-          {error && (
-            <div 
-              className="position-absolute top-50 start-50 translate-middle alert alert-danger"
-              role="alert"
-            >
-              <i className="bi bi-exclamation-triangle-fill me-2"></i>
-              {error}
-            </div>
-          )}
-        </div>
+        </motion.section>
 
         {/* Map Establishment Modal - Updated with custom styling */}
         <div className={`map-modal ${showEstablishmentModal ? 'show' : ''}`} 
@@ -1232,6 +1038,13 @@ const Map = () => {
                 <button type="button" className="map-modal-close" 
                   onClick={() => {
                     setShowEstablishmentModal(false);
+                    setClickedLocation(null);
+                    setNewEstablishment({
+                      name: '',
+                      type: 'food',
+                      lat: '',
+                      lng: ''
+                    });
                     if (tempMarker) {
                       mapRef.current.removeLayer(tempMarker);
                       setTempMarker(null);
@@ -1303,6 +1116,13 @@ const Map = () => {
                   className="btn btn-outline-secondary"
                   onClick={() => {
                     setShowEstablishmentModal(false);
+                    setClickedLocation(null);
+                    setNewEstablishment({
+                      name: '',
+                      type: 'food',
+                      lat: '',
+                      lng: ''
+                    });
                     if (tempMarker) {
                       mapRef.current.removeLayer(tempMarker);
                       setTempMarker(null);
@@ -1432,8 +1252,6 @@ const Map = () => {
           </>
         )}
 
-        {/* Add the new establishment modal */}
-        {showAddModal && <AddEstablishmentModal />}
       </div>
     </div>
   );

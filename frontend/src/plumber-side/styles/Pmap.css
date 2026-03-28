@@ -568,32 +568,66 @@
 /* Plumber Report Popup Styles */
 .plumber-report-popup {
     background: white;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
-    max-width: 320px;
+    max-width: 236px;
     width: 100%;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.14);
 }
 
-.plumber-popup-header {
-    background: #0d6efd;
-    padding: 1rem;
-    color: white;
-    text-align: center;
+.plumber-popup-topline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 8px 0;
 }
 
-.plumber-popup-header h5 {
+.plumber-popup-kicker {
+    display: inline-flex;
+    align-items: center;
+    min-height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #eef4ff;
+    color: #355bda;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.plumber-popup-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px 0;
+}
+
+.plumber-popup-heading h5 {
     margin: 0;
-    font-size: 16px;
-    font-weight: normal;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.plumber-popup-heading p {
+    margin: 3px 0 0;
+    color: #64748b;
+    font-size: 10px;
+    line-height: 1.25;
 }
 
 .plumber-image-wrapper {
     position: relative;
     overflow: hidden;
-    height: 140px;
-    margin: 0.5rem;
-    border-radius: 0.5rem;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    height: 78px;
+    margin: 8px;
+    border-radius: 10px;
+    background: #f8fafc;
 }
 
 .plumber-image-wrapper img {
@@ -603,22 +637,18 @@
 }
 
 .plumber-popup-content {
-    padding: 0.5rem;
-}
-
-.plumber-status-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 0.5rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid #eef2f7;
+    padding: 0 8px 8px;
 }
 
 .plumber-status-badge {
-    padding: 0.25rem 0.5rem;
-    border-radius: 1rem;
-    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 18px;
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 8px;
+    font-weight: 700;
     color: white;
 }
 
@@ -644,44 +674,519 @@
 
 .plumber-date-text {
     color: #666;
-    font-size: 13px;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
-.plumber-info-block {
-    padding: 0.5rem;
-    margin-bottom: 0.5rem;
-    background: #f8f9fa;
-    border-radius: 0.5rem;
+.plumber-popup-facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
 }
 
+.plumber-popup-fact {
+    display: grid;
+    gap: 2px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.plumber-popup-fact span,
 .plumber-field-label {
-    color: #0d6efd;
-    min-width: 90px;
-    display: inline-block;
-    font-size: 14px;
+    color: #64748b;
+    display: block;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.plumber-popup-fact strong {
+    color: #0f172a;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.25;
+    word-break: break-word;
 }
 
 .plumber-description-block {
-    padding: 0.5rem;
-    background: #f8f9fa;
-    border-radius: 0.5rem;
-    margin-top: 0.5rem;
-    font-size: 14px;
+    margin-top: 6px;
+    padding: 7px 8px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.plumber-description-block p {
+    margin: 3px 0 0;
+    color: #0f172a;
+    font-size: 10px;
+    line-height: 1.35;
 }
 
 /* Leaflet popup overrides for plumber side */
 .leaflet-popup-content-wrapper {
     padding: 0;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--plumber-radius-lg);
     box-shadow: 0 3px 12px rgba(0,0,0,0.15);
 }
 
 .leaflet-popup-content {
     margin: 0;
-    width: 320px !important;
+    width: 236px !important;
 }
 
 .leaflet-popup-tip-container {
     display: none;
+}
+
+/* Plumber route workspace redesign */
+body.role-plumber .plumber-route-screen .main-content {
+    min-height: 100vh;
+}
+
+body.role-plumber .plumber-route-screen .map-view {
+    height: 100vh;
+}
+
+body.role-plumber .plumber-map-topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    display: grid;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    border-radius: 0 0 var(--plumber-radius-lg) var(--plumber-radius-lg);
+    background: rgba(255, 255, 255, 0.98);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.1);
+    backdrop-filter: blur(8px);
+}
+
+body.role-plumber .plumber-map-overline {
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+body.role-plumber .plumber-map-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: var(--plumber-chip-height);
+    padding: 0 var(--plumber-chip-padding-x);
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.12);
+    color: var(--plumber-primary);
+    font-size: var(--plumber-text-badge);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-plumber .plumber-map-topbar h1,
+body.role-plumber .plumber-route-drawer h2 {
+    margin: 2px 0;
+    color: #0f172a;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+body.role-plumber .plumber-map-topbar p {
+    margin: 0;
+    color: #475569;
+    font-size: 11px;
+    line-height: 1.35;
+}
+
+body.role-plumber .plumber-map-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--plumber-space-sm);
+    margin-top: var(--plumber-space-xs);
+}
+
+body.role-plumber .plumber-map-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+body.role-plumber .plumber-map-shortcut-card {
+    display: grid;
+    gap: 2px;
+    min-height: 44px;
+    padding: 7px 9px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+body.role-plumber .plumber-map-shortcut-card span {
+    color: #64748b;
+    font-size: var(--plumber-text-label-caps);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+body.role-plumber .plumber-map-shortcut-card strong {
+    color: #0f172a;
+    font-size: 14px;
+    line-height: 1.2;
+}
+
+body.role-plumber .plumber-map-algorithm-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #fff8ee;
+    border: 1px solid rgba(251, 146, 60, 0.28);
+}
+
+body.role-plumber .plumber-map-algorithm-note i {
+    color: #c2410c;
+    font-size: var(--plumber-icon-sm);
+    line-height: 1;
+    margin-top: 2px;
+}
+
+body.role-plumber .plumber-map-algorithm-note strong,
+body.role-plumber .plumber-map-algorithm-note span {
+    display: block;
+}
+
+body.role-plumber .plumber-map-algorithm-note strong {
+    color: #9a3412;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+body.role-plumber .plumber-map-algorithm-note span {
+    margin-top: 2px;
+    color: #7c2d12;
+    font-size: 10px;
+    line-height: 1.3;
+}
+
+body.role-plumber .plumber-map-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--plumber-chip-height);
+    padding: 0 var(--plumber-chip-padding-x);
+    border-radius: 18px;
+    border: 1px solid transparent;
+    font-size: var(--plumber-text-badge);
+    font-weight: 700;
+}
+
+body.role-plumber .plumber-map-pill-service {
+    background: #eff6ff;
+    border-color: rgba(29, 78, 216, 0.24);
+    color: var(--plumber-primary);
+}
+
+body.role-plumber .plumber-map-pill-status {
+    background: #fff8ee;
+    border-color: #fb923c;
+    color: #c2410c;
+}
+
+body.role-plumber .plumber-map-pill-status-working,
+body.role-plumber .plumber-map-pill-status-in-progress {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+body.role-plumber .plumber-map-pill-status-completed {
+    background: #ecfdf5;
+    color: #15803d;
+}
+
+body.role-plumber .plumber-map-pill-neutral {
+    background: #ececec;
+    color: #6b7280;
+}
+
+body.role-plumber .plumber-map-pill-neutral-ready {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+body.role-plumber .plumber-map-fab-group {
+    position: absolute;
+    right: var(--plumber-space-lg);
+    bottom: 80px;
+    z-index: 1001;
+}
+
+body.role-plumber .plumber-map-fab {
+    width: var(--plumber-fab-size);
+    height: var(--plumber-fab-size);
+    border: none;
+    border-radius: 50%;
+    background: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 16px 28px rgba(220, 38, 38, 0.24);
+}
+
+body.role-plumber .plumber-map-fab i {
+    font-size: var(--plumber-icon-md);
+}
+
+body.role-plumber .plumber-route-drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 5.4rem;
+    z-index: 1000;
+    margin: 0 var(--plumber-space-sm);
+    padding: var(--plumber-space-md);
+    border-radius: var(--plumber-radius-xl) var(--plumber-radius-xl) var(--plumber-radius-lg) var(--plumber-radius-lg);
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 -16px 32px rgba(15, 23, 42, 0.16);
+    backdrop-filter: blur(12px);
+    max-height: 58vh;
+    overflow-y: auto;
+}
+
+body.role-plumber .plumber-route-handle {
+    width: 56px;
+    height: 6px;
+    border-radius: 999px;
+    margin: 0 auto var(--plumber-space-md);
+    background: rgba(148, 163, 184, 0.55);
+}
+
+body.role-plumber .plumber-route-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+body.role-plumber .plumber-route-close {
+    width: var(--plumber-button-height-large);
+    height: var(--plumber-button-height-large);
+    border: none;
+    border-radius: var(--plumber-radius-md);
+    background: #f8fafc;
+    color: #0f172a;
+}
+
+body.role-plumber .plumber-route-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--plumber-space-sm);
+    margin-bottom: var(--plumber-space-md);
+}
+
+body.role-plumber .plumber-route-stat {
+    min-height: var(--plumber-stat-card-height);
+    padding: var(--plumber-space-sm) var(--plumber-info-card-padding);
+    border-radius: var(--plumber-radius-md);
+    background: #eff2f4;
+    border: 1px solid #d8dee3;
+}
+
+body.role-plumber .plumber-route-stat span {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: #64748b;
+    font-size: var(--plumber-text-label-caps);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+body.role-plumber .plumber-route-stat strong {
+    color: #0f172a;
+    font-size: var(--plumber-text-card-title);
+    line-height: 1.2;
+}
+
+body.role-plumber .plumber-route-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--plumber-space-sm);
+    margin-bottom: var(--plumber-space-md);
+}
+
+body.role-plumber .plumber-route-button {
+    min-height: var(--plumber-button-height);
+    border: none;
+    border-radius: 22px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0 var(--plumber-button-padding-x);
+    font-size: var(--plumber-text-body);
+    font-weight: 700;
+}
+
+body.role-plumber .plumber-route-node-list {
+    display: grid;
+    gap: var(--plumber-space-sm);
+}
+
+body.role-plumber .plumber-route-node {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: var(--plumber-info-card-padding);
+    border-radius: var(--plumber-radius-md);
+    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+body.role-plumber .plumber-route-node-index {
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--plumber-primary);
+    color: #ffffff;
+    font-size: var(--plumber-text-caption);
+    font-weight: 800;
+}
+
+body.role-plumber .plumber-route-node-copy {
+    display: grid;
+    gap: 0.2rem;
+}
+
+body.role-plumber .plumber-route-node-copy span {
+    color: #64748b;
+    font-size: var(--plumber-text-body);
+    line-height: 1.5;
+}
+
+body.role-plumber .plumber-map-loading-card {
+    max-width: 320px;
+    display: grid;
+    gap: var(--plumber-space-sm);
+    justify-items: center;
+    padding: var(--plumber-space-lg);
+    border-radius: var(--plumber-radius-lg);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.16);
+    text-align: center;
+}
+
+body.role-plumber .plumber-map-loading-card h3,
+body.role-plumber .plumber-map-error {
+    color: #0f172a;
+}
+
+body.role-plumber .plumber-map-error {
+    position: absolute;
+    top: 88px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    padding: var(--plumber-space-sm) var(--plumber-space-md);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 16px 32px rgba(15, 23, 42, 0.14);
+    font-size: var(--plumber-text-body);
+}
+
+body.role-plumber .plumber-map-action-panel {
+    bottom: 72px;
+    left: var(--plumber-screen-padding);
+    right: var(--plumber-screen-padding);
+    min-height: var(--plumber-map-bottom-panel-height);
+    border-radius: var(--plumber-radius-lg);
+    padding: var(--plumber-space-sm) var(--plumber-space-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--plumber-space-sm);
+    justify-content: center;
+    align-items: stretch;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: 0 18px 36px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(18px);
+}
+
+body.role-plumber .plumber-map-back,
+body.role-plumber .plumber-map-secondary {
+    flex: 1;
+    min-height: var(--plumber-button-height);
+    border: none;
+    border-radius: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0 var(--plumber-button-padding-x);
+    font-size: var(--plumber-text-body);
+    font-weight: 700;
+}
+
+body.role-plumber .plumber-map-back {
+    background: var(--plumber-primary);
+    color: #ffffff;
+}
+
+body.role-plumber .plumber-map-secondary {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+@media (max-width: 640px) {
+    body.role-plumber .plumber-map-topbar {
+        left: 0;
+        right: 0;
+        top: 0;
+        padding: 10px 12px 12px;
+    }
+
+    body.role-plumber .plumber-map-pill-row {
+        gap: var(--plumber-space-sm);
+    }
+
+    body.role-plumber .plumber-map-pill {
+        min-height: var(--plumber-chip-height);
+        padding: 0 var(--plumber-chip-padding-x);
+        font-size: var(--plumber-text-badge);
+    }
+
+    body.role-plumber .plumber-map-shortcuts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.role-plumber .plumber-route-drawer {
+        bottom: 72px;
+        margin: 0 var(--plumber-space-sm);
+    }
+
+    body.role-plumber .plumber-route-stats,
+    body.role-plumber .plumber-route-actions {
+        grid-template-columns: 1fr;
+    }
+
+    body.role-plumber .leaflet-popup-content {
+        width: 236px !important;
+    }
 }

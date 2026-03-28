@@ -1,90 +1,94 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReportIcon from '../assets/profile-picture.png';
-import './styles/R.css';
+import './styles/reporting-list.css';
 import './styles/modal.css';
 import { motion } from 'framer-motion';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import ReportNav from './ReportNav.js';
+import { resolveMediaSource } from '../utils/media.js';
+import { apiUrl } from '../utils/api.js';
+
+const waitForBootstrap = async () => {
+    if (typeof window.bootstrap !== 'undefined') {
+        return window.bootstrap;
+    }
+
+    return new Promise((resolve, reject) => {
+        const maxAttempts = 50;
+        let attempts = 0;
+
+        const checkBootstrap = () => {
+            attempts++;
+            if (typeof window.bootstrap !== 'undefined') {
+                resolve(window.bootstrap);
+            } else if (attempts >= maxAttempts) {
+                reject(new Error('Bootstrap failed to load'));
+            } else {
+                setTimeout(checkBootstrap, 100);
+            }
+        };
+
+        checkBootstrap();
+    });
+};
 
 const ReportingList = () => {
     const [reports, setReports] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedReport, setSelectedReport] = useState(null);
+    const [detailReport, setDetailReport] = useState(null);
     const [approvalStatus, setApprovalStatus] = useState({ show: false, message: '', type: '' });
     const modalRef = useRef(null);
     const toastRef = useRef(null);
     const [modal, setModal] = useState(null);
     const navigate = useNavigate();
     const [accomplishedDetails, setAccomplishedDetails] = useState(null);
-    const accomplishedModalRef = useRef(null);
     const [toastInstance, setToastInstance] = useState(null);
-    const [accomplishedModal, setAccomplishedModal] = useState(null);
     const [isRefreshing, setIsRefreshing] = useState(false);
 
-    const waitForBootstrap = async () => {
-        if (typeof window.bootstrap !== 'undefined') {
-            return window.bootstrap;
+    useEffect(() => {
+        if (!detailReport && !accomplishedDetails) {
+            return undefined;
         }
 
-        return new Promise((resolve, reject) => {
-            const maxAttempts = 50;
-            let attempts = 0;
-            
-            const checkBootstrap = () => {
-                attempts++;
-                if (typeof window.bootstrap !== 'undefined') {
-                    resolve(window.bootstrap);
-                } else if (attempts >= maxAttempts) {
-                    reject(new Error('Bootstrap failed to load'));
+        const originalOverflow = document.body.style.overflow;
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') {
+                if (accomplishedDetails) {
+                    setAccomplishedDetails(null);
                 } else {
-                    setTimeout(checkBootstrap, 100);
+                    setDetailReport(null);
                 }
-            };
-            
-            checkBootstrap();
-        });
-    };
+            }
+        };
 
-    const preloadBootstrap = async () => {
-        try {
-            await waitForBootstrap();
-        } catch (error) {
-            console.error('Bootstrap preload failed:', error);
-        }
-    };
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('keydown', handleEscape);
+
+        return () => {
+            document.body.style.overflow = originalOverflow;
+            window.removeEventListener('keydown', handleEscape);
+        };
+    }, [detailReport, accomplishedDetails]);
 
     useEffect(() => {
-        preloadBootstrap();
-    }, [preloadBootstrap]);
-
-    const initializeModal = async (modalElement) => {
-        if (!modalElement) return null;
-        
-        try {
-            const bootstrap = await waitForBootstrap();
-            
-            // Ensure any existing modal is properly disposed
-            const existingModal = bootstrap.Modal.getInstance(modalElement);
-            if (existingModal) {
-                existingModal.dispose();
+        const preloadBootstrap = async () => {
+            try {
+                await waitForBootstrap();
+            } catch (error) {
+                console.error('Bootstrap preload failed:', error);
             }
+        };
 
-            return new bootstrap.Modal(modalElement, {
-                backdrop: 'static',
-                keyboard: false
-            });
-        } catch (error) {
-            console.error('Failed to initialize modal:', error);
-            return null;
-        }
-    };
+        preloadBootstrap();
+    }, []);
 
     const handleViewAccomplished = async (report) => {
         try {
-            const response = await fetch(`http://localhost:5000/api/reports/${report.id}/accomplished`);
+            const response = await fetch(apiUrl(`/api/reports/${report.id}/accomplished`));
             if (!response.ok) {
                 throw new Error('Failed to fetch accomplished report details');
             }
@@ -93,16 +97,6 @@ const ReportingList = () => {
                 mainReport: report,
                 accomplishmentDetails: data
             });
-            
-            // Initialize and show modal
-            if (accomplishedModalRef.current) {
-                const modalInstance = await initializeModal(accomplishedModalRef.current);
-                if (modalInstance) {
-                    modalInstance.show();
-                } else {
-                    throw new Error('Failed to initialize modal');
-                }
-            }
         } catch (error) {
             console.error('Error:', error);
             showApprovalToast(error.message || 'Error viewing accomplished report', 'error');
@@ -112,10 +106,12 @@ const ReportingList = () => {
     const fetchReports = async () => {
         try {
             setIsLoading(true);
-            const response = await fetch('http://localhost:5000/api/reports');
+            const response = await fetch(apiUrl('/api/reports'));
             if (response.ok) {
                 const data = await response.json();
-                setReports(data);
+                setReports(
+                    [...data].sort((left, right) => new Date(right.date) - new Date(left.date))
+                );
                 setError(null);
             } else {
                 throw new Error('Failed to fetch reports');
@@ -134,18 +130,14 @@ const ReportingList = () => {
 
     useEffect(() => {
         const initializeComponents = async () => {
-            if (modalRef.current && toastRef.current && accomplishedModalRef.current) {
+            if (modalRef.current && toastRef.current) {
                 try {
                     const bootstrap = await waitForBootstrap();
                     
-                    // Initialize modals
                     const modalInstance = new bootstrap.Modal(modalRef.current);
-                    const accomplishedModalInstance = new bootstrap.Modal(accomplishedModalRef.current);
                     
                     setModal(modalInstance);
-                    setAccomplishedModal(accomplishedModalInstance);
 
-                    // Initialize Toast
                     const toast = new bootstrap.Toast(toastRef.current, {
                         autohide: true,
                         delay: 3000
@@ -154,7 +146,6 @@ const ReportingList = () => {
 
                     return () => {
                         modalInstance.dispose();
-                        accomplishedModalInstance.dispose();
                         toast.dispose();
                     };
                 } catch (error) {
@@ -168,16 +159,12 @@ const ReportingList = () => {
 
     const handleView = async (report) => {
         try {
-            const response = await fetch(`http://localhost:5000/api/reports/${report.id}`);
+            const response = await fetch(apiUrl(`/api/reports/${report.id}`));
             if (response.ok) {
                 const reportDetails = await response.json();
                 if (reportDetails.location) {
                     // Format the proof data properly before navigation
-                    const formattedProof = reportDetails.proof ? 
-                        (reportDetails.proof.startsWith('data:') ? 
-                            reportDetails.proof : 
-                            `data:${reportDetails.proof_type};base64,${reportDetails.proof}`) 
-                        : null;
+                    const formattedProof = resolveMediaSource(reportDetails.proof, reportDetails.proof_type);
 
                     navigate('/map', { 
                         state: { 
@@ -203,6 +190,18 @@ const ReportingList = () => {
         }
     };
 
+    const openReportModal = (report) => {
+        setDetailReport(report);
+    };
+
+    const closeReportModal = () => {
+        setDetailReport(null);
+    };
+
+    const closeAccomplishedModal = () => {
+        setAccomplishedDetails(null);
+    };
+
     const showApprovalToast = (message, type = 'success') => {
         setApprovalStatus({ show: true, message, type });
         if (toastInstance) {
@@ -215,7 +214,7 @@ const ReportingList = () => {
             setIsLoading(true);
             
             // Get the report details first
-            const reportResponse = await fetch(`http://localhost:5000/api/reports/${reportId}`);
+            const reportResponse = await fetch(apiUrl(`/api/reports/${reportId}`));
             if (!reportResponse.ok) {
                 throw new Error('Failed to fetch report details');
             }
@@ -228,9 +227,7 @@ const ReportingList = () => {
             if (reportData.proof) {
                 // Create a canvas to compress the image
                 const img = new Image();
-                img.src = reportData.proof.startsWith('data:') ? 
-                    reportData.proof : 
-                    `data:${reportData.proof_type};base64,${reportData.proof}`;
+                img.src = resolveMediaSource(reportData.proof, reportData.proof_type);
                 
                 await new Promise((resolve, reject) => {
                     img.onload = resolve;
@@ -304,7 +301,7 @@ const ReportingList = () => {
             }
 
             // Send approval request with compressed images
-            const response = await fetch(`http://localhost:5000/api/report/${reportId}/approve`, {
+            const response = await fetch(apiUrl(`/api/report/${reportId}/approve`), {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -317,14 +314,12 @@ const ReportingList = () => {
             });
 
             if (response.ok) {
-                setReports(reports.filter(report => report.id !== reportId));
+                setReports((currentReports) => currentReports.filter((report) => report.id !== reportId));
                 showApprovalToast(`Report from ${clientName} has been approved successfully`);
                 if (modal) {
                     modal.hide();
                 }
-                if (accomplishedModal) {
-                    accomplishedModal.hide();
-                }
+                setAccomplishedDetails(null);
             } else {
                 throw new Error('Failed to approve report');
             }
@@ -337,7 +332,6 @@ const ReportingList = () => {
         }
     };
 
-    /* eslint-disable no-unused-vars */
     const openApprovalModal = (report) => {
         setSelectedReport(report);
         if (modal) {
@@ -345,15 +339,22 @@ const ReportingList = () => {
         }
     };
 
-    const NotificationBadge = ({ count }) => {
-        if (count === 0) return null;
-        return (
-            <span className="notification-badge">
-                {count}
-            </span>
-        );
+    const handleApproveFromDetails = (report) => {
+        closeReportModal();
+        window.setTimeout(() => {
+            openApprovalModal(report);
+        }, 120);
     };
-    /* eslint-enable no-unused-vars */
+
+    const handleViewLocationFromDetails = (report) => {
+        closeReportModal();
+        handleView(report);
+    };
+
+    const handleViewAccomplishedFromDetails = (report) => {
+        closeReportModal();
+        handleViewAccomplished(report);
+    };
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
@@ -364,34 +365,251 @@ const ReportingList = () => {
         }
     };
 
+    const formatReportDate = (value) =>
+        new Date(value).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+        });
+
+    const getStatusLabel = (status) => {
+        if (status === 'working') {
+            return 'Working on it';
+        }
+
+        if (status === 'completed') {
+            return 'Completed';
+        }
+
+        return 'Pending Review';
+    };
+
+    const getStatusClass = (status) => {
+        if (status === 'working') {
+            return 'status-working';
+        }
+
+        if (status === 'completed') {
+            return 'status-completed';
+        }
+
+        return 'status-pending';
+    };
+
+    const getImageSource = (binaryValue, mimeType = 'image/jpeg') =>
+        resolveMediaSource(binaryValue, mimeType);
+
+    const getProofSource = (report) => getImageSource(report.proof, report.proof_type) || ReportIcon;
+
+    const getAccomplishProofSource = (details) =>
+        getImageSource(details?.accomplish_proof, details?.proof_type);
+
+    const formatLongDate = (value) =>
+        new Date(value).toLocaleDateString(undefined, {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
     if (isLoading) {
         return (
-            <div className="loading-state">
-                <div className="spinner"></div>
-                <p>Loading reports...</p>
+            <div className="admin-page-shell reporting-list-page">
+                <ReportNav />
+                <div className="admin-page-content">
+                    <section className="admin-page-panel">
+                        <div className="loading-state">
+                            <div className="spinner"></div>
+                            <p>Loading reports...</p>
+                        </div>
+                    </section>
+                </div>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="error-state">
-                <i className="bi bi-exclamation-circle"></i>
-                <p>{error}</p>
-                <button 
-                    onClick={() => window.location.reload()}
-                    className="retry-button"
-                >
-                    Retry
-                </button>
+            <div className="admin-page-shell reporting-list-page">
+                <ReportNav />
+                <div className="admin-page-content">
+                    <section className="admin-page-panel">
+                        <div className="error-state">
+                            <i className="bi bi-exclamation-circle"></i>
+                            <p>{error}</p>
+                            <button 
+                                onClick={fetchReports}
+                                className="retry-button"
+                            >
+                                Retry
+                            </button>
+                        </div>
+                    </section>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="d-flex">
+        <div className="admin-page-shell reporting-list-page">
             <ReportNav />
-            <div className="container mt-4" style={{ marginLeft: '250px', width: 'calc(100% - 250px)' }}>
+            <div className="admin-page-content">
+                {detailReport && (
+                    <div
+                        className="report-view-modal-overlay"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="pendingReportModalTitle"
+                        onClick={closeReportModal}
+                    >
+                        <div
+                            className="report-view-modal"
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            <div className="report-view-modal-header">
+                                <div className="report-view-modal-copy">
+                                    <span className="report-view-modal-kicker">Pending report details</span>
+                                    <h2 id="pendingReportModalTitle">{detailReport.client_name}</h2>
+                                    <p>{detailReport.address || 'No address provided'}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    className="report-view-modal-close"
+                                    onClick={closeReportModal}
+                                    aria-label="Close report details"
+                                >
+                                    <i className="bi bi-x-lg" aria-hidden="true"></i>
+                                </button>
+                            </div>
+
+                            <div className="report-view-modal-body">
+                                <div className="report-view-proof-panel">
+                                    <div className="report-view-proof-frame">
+                                        {detailReport.proof ? (
+                                            <img
+                                                src={getProofSource(detailReport)}
+                                                alt={`Proof for ${detailReport.client_name}`}
+                                                className="report-view-proof-image"
+                                                onError={(event) => {
+                                                    event.target.onerror = null;
+                                                    event.target.src = ReportIcon;
+                                                }}
+                                            />
+                                        ) : (
+                                            <div className="report-view-proof-empty">
+                                                <i className="bi bi-image" aria-hidden="true"></i>
+                                                <span>No proof image uploaded</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {(detailReport.status === 'working' || detailReport.status === 'completed') &&
+                                        detailReport.plumber_username && (
+                                            <div className="plumber-notification report-view-notification">
+                                                <i
+                                                    className={`bi ${
+                                                        detailReport.status === 'completed'
+                                                            ? 'bi-check-circle-fill'
+                                                            : 'bi-person-check-fill'
+                                                    }`}
+                                                ></i>
+                                                <span>
+                                                    {detailReport.status === 'completed'
+                                                        ? `${detailReport.plumber_username} completed this report`
+                                                        : `${detailReport.plumber_username} accepted this report`}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                    <div className="report-view-description-card">
+                                        <span className="report-view-label">Incident description</span>
+                                        <p className="report-view-description">
+                                            {detailReport.service_description || 'No description provided'}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="report-view-details-panel">
+                                    <div className="report-view-summary-bar">
+                                        <span className={`status-pill ${getStatusClass(detailReport.status)}`}>
+                                            {getStatusLabel(detailReport.status)}
+                                        </span>
+                                        <span className="service-chip">
+                                            {detailReport['nature of service'] || 'Service not specified'}
+                                        </span>
+                                    </div>
+
+                                    <div className="report-view-grid">
+                                        <div className="report-view-field">
+                                            <span className="report-view-label">Client</span>
+                                            <strong className="report-view-value">{detailReport.client_name}</strong>
+                                        </div>
+                                        <div className="report-view-field">
+                                            <span className="report-view-label">Date filed</span>
+                                            <strong className="report-view-value">
+                                                {formatReportDate(detailReport.date)}
+                                            </strong>
+                                        </div>
+                                        <div className="report-view-field">
+                                            <span className="report-view-label">Contact number</span>
+                                            <span className="report-view-value">
+                                                {detailReport['contact no.'] || 'Not provided'}
+                                            </span>
+                                        </div>
+                                        <div className="report-view-field">
+                                            <span className="report-view-label">Coordinates</span>
+                                            <span className="report-view-value">
+                                                {detailReport.location || 'No coordinates saved'}
+                                            </span>
+                                        </div>
+                                        <div className="report-view-field report-view-field-wide">
+                                            <span className="report-view-label">Complete address</span>
+                                            <span className="report-view-value">
+                                                {detailReport.address || 'No address provided'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="report-view-modal-footer">
+                                <p className="report-view-footer-note">
+                                    Open the route map when you are ready to inspect the exact incident point.
+                                </p>
+                                <div className="report-view-footer-actions">
+                                    {detailReport.status !== 'completed' && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-success compact-action-button"
+                                            onClick={() => handleApproveFromDetails(detailReport)}
+                                        >
+                                            <i className="bi bi-check2-circle" aria-hidden="true"></i>
+                                            Approve report
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="btn btn-primary compact-action-button"
+                                        onClick={() => handleViewLocationFromDetails(detailReport)}
+                                    >
+                                        <i className="bi bi-map" aria-hidden="true"></i>
+                                        View map
+                                    </button>
+                                    {detailReport.status === 'completed' && (
+                                        <button
+                                            type="button"
+                                            className="btn btn-success compact-action-button"
+                                            onClick={() => handleViewAccomplishedFromDetails(detailReport)}
+                                        >
+                                            <i className="bi bi-file-earmark-check" aria-hidden="true"></i>
+                                            View accomplished
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {/* Approval Modal */}
                 <div className="modal fade" ref={modalRef} tabIndex="-1" aria-labelledby="approvalModalLabel" aria-hidden="true">
                     <div className="modal-dialog modal-dialog-centered">
@@ -469,10 +687,10 @@ const ReportingList = () => {
                     </div>
                 </div>
 
-                <motion.div 
+                <motion.section 
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    className="container mt-4"
+                    className="admin-page-panel reporting-list-panel"
                 >
                     <div className="modern-dashboard">
                         <header className="dashboard-header" role="banner">
@@ -512,126 +730,119 @@ const ReportingList = () => {
                         </header>
 
                         {reports.length > 0 ? (
-                            <div className="reports-grid" role="list">
+                            <div className="reports-list" role="list">
                                 {reports.map((report, index) => (
-                                    <motion.div 
+                                    <motion.article
                                         key={report.id || index}
                                         initial={{ y: 20, opacity: 0 }}
                                         animate={{ y: 0, opacity: 1 }}
-                                        transition={{ delay: index * 0.1 }}
-                                        className="report-card"
+                                        transition={{ delay: index * 0.04 }}
+                                        className="report-row"
                                         role="listitem"
                                     >
-                                        <div className="card-content-wrapper">
-                                            <div className="report-image-section">
-                                                <div className="report-image-container">
-                                                    {report.proof ? (
-                                                        <img 
-                                                            src={report.proof.startsWith('data:') ? report.proof : `data:${report.proof_type};base64,${report.proof}`}
-                                                            alt={`Maintenance report proof for ${report.client_name}`}
-                                                            className="report-proof-image"
-                                                            onError={(e) => {
-                                                                e.target.onerror = null;
-                                                                e.target.src = ReportIcon;
-                                                            }}
-                                                        />
-                                                    ) : (
-                                                        <div className="no-proof-placeholder">
-                                                            <i className="bi bi-image" aria-hidden="true"></i>
-                                                            <span>No image available</span>
-                                                        </div>
-                                                    )}
+                                        <div className="report-row-media">
+                                            <div className="report-thumb">
+                                                <img
+                                                    src={getProofSource(report)}
+                                                    alt={`Maintenance report proof for ${report.client_name}`}
+                                                    className="report-thumb-image"
+                                                    onError={(event) => {
+                                                        event.target.onerror = null;
+                                                        event.target.src = ReportIcon;
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="report-row-main">
+                                            <div className="report-row-top">
+                                                <div className="report-row-heading">
+                                                    <div className="report-row-title-line">
+                                                        <h2 className="report-row-name">{report.client_name}</h2>
+                                                        <span className="service-chip">
+                                                            {report['nature of service'] || 'Service not specified'}
+                                                        </span>
+                                                    </div>
+                                                    <p className="report-row-address">
+                                                        <i className="bi bi-geo-alt" aria-hidden="true"></i>
+                                                        <span>{report.address || 'No address provided'}</span>
+                                                    </p>
+                                                </div>
+                                                <div className="report-row-meta">
+                                                    <span className={`status-pill ${getStatusClass(report.status)}`}>
+                                                        {getStatusLabel(report.status)}
+                                                    </span>
+                                                    <span className="report-row-date">
+                                                        <i className="bi bi-calendar3" aria-hidden="true"></i>
+                                                        {formatReportDate(report.date)}
+                                                    </span>
                                                 </div>
                                             </div>
 
-                                            <div className="report-content-section">
-                                                <div className="card-header">
-                                                    <h2 className="client-name">
-                                                        {report.client_name}
-                                                    </h2>
-                                                    <span className={`status-pill ${
-                                                        report.status === 'working' ? 'status-working' : 
-                                                        report.status === 'completed' ? 'status-completed' : ''
-                                                    }`}>
-                                                        {report.status === 'working' ? 'Working on it' : 
-                                                        report.status === 'completed' ? 'Completed' : 'Pending Review'}
-                                                    </span>
-                                                </div>
-
-                                                {/* Update the notification section */}
-                                                {(report.status === 'working' || report.status === 'completed') && report.plumber_username && (
+                                            {(report.status === 'working' || report.status === 'completed') &&
+                                                report.plumber_username && (
                                                     <div className="plumber-notification">
-                                                        <i className={`bi ${report.status === 'completed' ? 'bi-check-circle-fill' : 'bi-person-check-fill'}`}></i>
+                                                        <i
+                                                            className={`bi ${
+                                                                report.status === 'completed'
+                                                                    ? 'bi-check-circle-fill'
+                                                                    : 'bi-person-check-fill'
+                                                            }`}
+                                                        ></i>
                                                         <span>
-                                                            {report.status === 'completed' 
+                                                            {report.status === 'completed'
                                                                 ? `${report.plumber_username} completed this report`
-                                                                : `${report.plumber_username} accepted this report`
-                                                            }
+                                                                : `${report.plumber_username} accepted this report`}
                                                         </span>
                                                     </div>
                                                 )}
 
-                                                <div className="report-info">
-                                                    <div className="info-group">
-                                                        <div className="info-row">
-                                                            <span className="info-label">Date</span>
-                                                            <span className="info-content">
-                                                                {new Date(report.date).toLocaleDateString(undefined, {
-                                                                    year: 'numeric',
-                                                                    month: 'long',
-                                                                    day: 'numeric'
-                                                                })}
-                                                            </span>
-                                                        </div>
-                                                        <div className="info-row">
-                                                            <span className="info-label">Location</span>
-                                                            <span className="info-content">{report.address}</span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="info-group">
-                                                        <div className="info-row">
-                                                            <span className="info-label">Contact</span>
-                                                            <span className="info-content">{report['contact no.'] || 'Not provided'}</span>
-                                                        </div>
-                                                        <div className="info-row">
-                                                            <span className="info-label">Service</span>
-                                                            <span className="info-content service-type">{report['nature of service']}</span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="description-section">
-                                                        <div className="info-row">
-                                                            <span className="info-label">Details</span>
-                                                            <p className="info-content description-text">
-                                                                {report.service_description || 'No description provided'}
-                                                            </p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div className="card-actions">
-                                                    <button 
-                                                        className="btn btn-primary"
-                                                        onClick={() => handleView(report)}
-                                                        aria-label={`View location for ${report.client_name}'s report`}
-                                                    >
-                                                        <i className="bi bi-map" aria-hidden="true"></i>
-                                                        View Location
-                                                    </button>
-                                                    
-                                                    {report.status === 'completed' && (
-                                                        <button 
-                                                            className="btn btn-info"
-                                                            onClick={() => handleViewAccomplished(report)}
-                                                            aria-label={`View accomplished report from ${report.client_name}`}
-                                                        >
-                                                            <i className="bi bi-file-earmark-check" aria-hidden="true"></i>
-                                                            View Accomplished Report
-                                                        </button>
-                                                    )}
-                                                </div>
+                                            <div className="report-row-details">
+                                                <span className="metric-chip">
+                                                    <strong>Contact:</strong> {report['contact no.'] || 'Not provided'}
+                                                </span>
+                                                <span className="metric-chip">
+                                                    <strong>Coordinates:</strong> {report.location || 'No pin saved'}
+                                                </span>
                                             </div>
+
+                                            <p className="report-row-description">
+                                                {report.service_description || 'No description provided'}
+                                            </p>
                                         </div>
-                                    </motion.div>
+
+                                        <div className="report-row-actions">
+                                            <button
+                                                type="button"
+                                                className="btn btn-light compact-action-button btn-view-report"
+                                                onClick={() => openReportModal(report)}
+                                                aria-label={`View pending report details for ${report.client_name}`}
+                                            >
+                                                <i className="bi bi-file-earmark-text" aria-hidden="true"></i>
+                                                View report
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="btn btn-primary compact-action-button"
+                                                onClick={() => handleView(report)}
+                                                aria-label={`Open route map for ${report.client_name}`}
+                                            >
+                                                <i className="bi bi-map" aria-hidden="true"></i>
+                                                View map
+                                            </button>
+                                            {report.status === 'completed' && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-success compact-action-button"
+                                                    onClick={() => handleViewAccomplished(report)}
+                                                    aria-label={`View accomplished report from ${report.client_name}`}
+                                                >
+                                                    <i className="bi bi-file-earmark-check" aria-hidden="true"></i>
+                                                    Accomplished
+                                                </button>
+                                            )}
+                                        </div>
+                                    </motion.article>
                                 ))}
                             </div>
                         ) : (
@@ -647,147 +858,218 @@ const ReportingList = () => {
                             </motion.div>
                         )}
                     </div>
-                </motion.div>
+                </motion.section>
 
-                <div 
-                    className="modal fade accomplished-modal" 
-                    ref={accomplishedModalRef} 
-                    tabIndex="-1" 
-                    aria-labelledby="accomplishedModalLabel" 
-                    aria-hidden="true"
-                >
-                    <div className="modal-dialog modal-dialog-centered modal-lg">
-                        <div className="modal-content">
-                            {accomplishedDetails && (
-                                <>
-                                    <div className="modal-header bg-primary text-white">
-                                        <h5 className="modal-title" id="accomplishedModalLabel">
-                                            <i className="bi bi-file-earmark-check me-2"></i>
-                                            Accomplished Report Details
-                                        </h5>
+                {accomplishedDetails && (
+                    <div
+                        className="arm-overlay"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="accomplishedModalLabel"
+                        onClick={closeAccomplishedModal}
+                    >
+                        <div
+                            className="arm-shell"
+                            onClick={(event) => event.stopPropagation()}
+                        >
+                            <div className="arm-modal-content">
+                                    <div className="arm-modal-header">
+                                        <div className="arm-modal-header-copy">
+                                            <span className="arm-modal-kicker">Completed field report</span>
+                                            <div className="arm-modal-title-row">
+                                                <h5 className="modal-title arm-modal-title" id="accomplishedModalLabel">
+                                                    Accomplished Report
+                                                </h5>
+                                                <span className="arm-modal-status-chip">Ready for approval</span>
+                                            </div>
+                                            <p>
+                                                {accomplishedDetails.mainReport.client_name} •{' '}
+                                                {accomplishedDetails.mainReport['nature of service']} •{' '}
+                                                {accomplishedDetails.mainReport.address}
+                                            </p>
+                                        </div>
                                         <button 
                                             type="button" 
-                                            className="btn-close" 
-                                            data-bs-dismiss="modal" 
-                                            aria-label="Close"
-                                        ></button>
+                                            className="arm-modal-close"
+                                            onClick={closeAccomplishedModal}
+                                            aria-label="Close accomplished report"
+                                        >
+                                            <i className="bi bi-x-lg" aria-hidden="true"></i>
+                                        </button>
                                     </div>
-                                    <div className="modal-body">
-                                        <div className="arm-modal-body">
-                                            {/* Maintenance Order Section */}
-                                            <div className="arm-modal-section">
-                                                <h3 className="arm-section-title">
-                                                    <i className="bi bi-clipboard-data"></i>
-                                                    Maintenance Order Details
-                                                </h3>
-                                                <div className="maintenance-details-grid">
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Client Name</div>
-                                                        <div className="detail-value">{accomplishedDetails.mainReport.client_name}</div>
+                                    <div className="arm-modal-body">
+                                        <div className="arm-modal-layout">
+                                            <div className="arm-modal-main">
+                                                <div className="arm-modal-section">
+                                                    <div className="arm-section-heading">
+                                                        <div>
+                                                            <span className="arm-section-kicker">Maintenance order</span>
+                                                            <h3 className="arm-section-title">Submitted report details</h3>
+                                                        </div>
                                                     </div>
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Contact Number</div>
-                                                        <div className="detail-value">{accomplishedDetails.mainReport['contact no.']}</div>
+                                                    <div className="maintenance-details-grid">
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Client Name</div>
+                                                            <div className="detail-value">{accomplishedDetails.mainReport.client_name}</div>
+                                                        </div>
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Contact Number</div>
+                                                            <div className="detail-value">{accomplishedDetails.mainReport['contact no.'] || 'Not provided'}</div>
+                                                        </div>
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Location</div>
+                                                            <div className="detail-value">{accomplishedDetails.mainReport.address}</div>
+                                                        </div>
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Service Type</div>
+                                                            <div className="detail-value">{accomplishedDetails.mainReport['nature of service']}</div>
+                                                        </div>
                                                     </div>
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Location</div>
-                                                        <div className="detail-value">{accomplishedDetails.mainReport.address}</div>
-                                                    </div>
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Service Type</div>
-                                                        <div className="detail-value">{accomplishedDetails.mainReport['nature of service']}</div>
+
+                                                    <div className="arm-modal-description">
+                                                        <div className="detail-label">Service Description</div>
+                                                        <div className="detail-value">
+                                                            {accomplishedDetails.mainReport.service_description || 'No description provided'}
+                                                        </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="description-container mt-3">
-                                                    <div className="detail-label">Service Description</div>
-                                                    <div className="detail-value">
-                                                        {accomplishedDetails.mainReport.service_description || 'No description provided'}
+                                                <div className="arm-modal-section">
+                                                    <div className="arm-section-heading">
+                                                        <div>
+                                                            <span className="arm-section-kicker">Work log</span>
+                                                            <h3 className="arm-section-title">Accomplishment details</h3>
+                                                        </div>
+                                                    </div>
+                                                    <div className="maintenance-details-grid">
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Departure Time</div>
+                                                            <div className="detail-value">
+                                                                {accomplishedDetails.accomplishmentDetails.departure_time || 'Not provided'}
+                                                            </div>
+                                                        </div>
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Arrival Time</div>
+                                                            <div className="detail-value">
+                                                                {accomplishedDetails.accomplishmentDetails.arrival_time || 'Not provided'}
+                                                            </div>
+                                                        </div>
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Completion Date</div>
+                                                            <div className="detail-value">
+                                                                {formatLongDate(accomplishedDetails.accomplishmentDetails.accomplish_date)}
+                                                            </div>
+                                                        </div>
+                                                        <div className="detail-item">
+                                                            <div className="detail-label">Assigned Plumber</div>
+                                                            <div className="detail-value">
+                                                                {accomplishedDetails.mainReport.plumber_username || 'Not assigned'}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="arm-modal-section">
+                                                    <div className="arm-section-heading">
+                                                        <div>
+                                                            <span className="arm-section-kicker">Documentation</span>
+                                                            <h3 className="arm-section-title">Before and after proof</h3>
+                                                        </div>
+                                                    </div>
+                                                    <div className="arm-proof-grid">
+                                                        <div className="arm-proof-card">
+                                                            <span className="arm-proof-label">Before service</span>
+                                                            {getProofSource(accomplishedDetails.mainReport) ? (
+                                                                <img 
+                                                                    src={getProofSource(accomplishedDetails.mainReport)}
+                                                                    alt="Before service" 
+                                                                    className="arm-proof-image"
+                                                                    onError={(event) => {
+                                                                        event.target.onerror = null;
+                                                                        event.target.src = ReportIcon;
+                                                                    }}
+                                                                />
+                                                            ) : (
+                                                                <div className="arm-proof-empty">
+                                                                    <i className="bi bi-image" aria-hidden="true"></i>
+                                                                    <span>No before-service image</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div className="arm-proof-card">
+                                                            <span className="arm-proof-label">After service</span>
+                                                            {getAccomplishProofSource(accomplishedDetails.accomplishmentDetails) ? (
+                                                                <img 
+                                                                    src={getAccomplishProofSource(accomplishedDetails.accomplishmentDetails)}
+                                                                    alt="After service" 
+                                                                    className="arm-proof-image"
+                                                                    onError={(event) => {
+                                                                        event.target.onerror = null;
+                                                                        event.target.src = ReportIcon;
+                                                                    }}
+                                                                />
+                                                            ) : (
+                                                                <div className="arm-proof-empty">
+                                                                    <i className="bi bi-image" aria-hidden="true"></i>
+                                                                    <span>No after-service image</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
 
-                                            {/* Accomplishment Section */}
-                                            <div className="arm-modal-section">
-                                                <h3 className="arm-section-title">
-                                                    <i className="bi bi-check2-circle"></i>
-                                                    Accomplishment Details
-                                                </h3>
-                                                <div className="maintenance-details-grid">
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Departure Time</div>
-                                                        <div className="detail-value">
-                                                            {accomplishedDetails.accomplishmentDetails.departure_time}
-                                                        </div>
-                                                    </div>
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Arrival Time</div>
-                                                        <div className="detail-value">
-                                                            {accomplishedDetails.accomplishmentDetails.arrival_time}
-                                                        </div>
-                                                    </div>
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Completion Date</div>
-                                                        <div className="detail-value">
-                                                            {new Date(accomplishedDetails.accomplishmentDetails.accomplish_date).toLocaleDateString()}
-                                                        </div>
-                                                    </div>
-                                                    <div className="detail-item">
-                                                        <div className="detail-label">Plumber</div>
-                                                        <div className="detail-value">
-                                                            <i className="bi bi-person-check me-1"></i>
-                                                            {accomplishedDetails.mainReport.plumber_username}
-                                                        </div>
-                                                    </div>
+                                            <aside className="arm-modal-sidebar">
+                                                <div className="arm-sidebar-card arm-sidebar-card-primary">
+                                                    <span className="arm-sidebar-kicker">Dispatch summary</span>
+                                                    <h6>Ready for admin review</h6>
+                                                    <p>
+                                                        The plumber has submitted completion details and proof images
+                                                        for this maintenance order.
+                                                    </p>
                                                 </div>
-                                            </div>
 
-                                            {/* Proof Section */}
-                                            <div className="arm-modal-section">
-                                                <h3 className="arm-section-title">
-                                                    <i className="bi bi-images"></i>
-                                                    Service Documentation
-                                                </h3>
-                                                <div className="proof-grid">
-                                                    <div className="proof-item">
-                                                        <span className="proof-label">Before Service</span>
-                                                        <img 
-                                                            src={accomplishedDetails.mainReport.proof?.startsWith('data:') 
-                                                                ? accomplishedDetails.mainReport.proof 
-                                                                : `data:${accomplishedDetails.mainReport.proof_type};base64,${accomplishedDetails.mainReport.proof}`}
-                                                            alt="Before service" 
-                                                            className="proof-image"
-                                                        />
+                                                <div className="arm-sidebar-card">
+                                                    <div className="arm-sidebar-stat">
+                                                        <span>Completion date</span>
+                                                        <strong>{formatLongDate(accomplishedDetails.accomplishmentDetails.accomplish_date)}</strong>
                                                     </div>
-                                                    <div className="proof-item">
-                                                        <span className="proof-label">After Service</span>
-                                                        <img 
-                                                            src={accomplishedDetails.accomplishmentDetails.accomplish_proof?.startsWith('data:') 
-                                                                ? accomplishedDetails.accomplishmentDetails.accomplish_proof 
-                                                                : `data:${accomplishedDetails.accomplishmentDetails.proof_type};base64,${accomplishedDetails.accomplishmentDetails.accomplish_proof}`}
-                                                            alt="After service" 
-                                                            className="proof-image"
-                                                        />
+                                                    <div className="arm-sidebar-stat">
+                                                        <span>Plumber</span>
+                                                        <strong>{accomplishedDetails.mainReport.plumber_username || 'Not assigned'}</strong>
+                                                    </div>
+                                                    <div className="arm-sidebar-stat">
+                                                        <span>Service type</span>
+                                                        <strong>{accomplishedDetails.mainReport['nature of service']}</strong>
                                                     </div>
                                                 </div>
-                                            </div>
+
+                                                <div className="arm-sidebar-card">
+                                                    <span className="arm-sidebar-kicker">Exact route point</span>
+                                                    <strong className="arm-sidebar-code">
+                                                        {accomplishedDetails.mainReport.location || 'No coordinates saved'}
+                                                    </strong>
+                                                </div>
+                                            </aside>
                                         </div>
                                     </div>
-                                    <div className="modal-footer arm-modal-footer">
+                                    <div className="arm-modal-footer">
+                                        <div className="arm-modal-footer-copy">
+                                            <span>Approve this after confirming the work log and supporting proof.</span>
+                                        </div>
                                         <button 
                                             type="button" 
                                             className="approve-button"
                                             onClick={() => handleApprove(accomplishedDetails.mainReport.id, accomplishedDetails.mainReport.client_name)}
                                         >
-                                            <i className="bi bi-check-circle me-2"></i>
+                                            <i className="bi bi-check-circle" aria-hidden="true"></i>
                                             Approve Report
                                         </button>
                                     </div>
-                                </>
-                            )}
+                            </div>
                         </div>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );

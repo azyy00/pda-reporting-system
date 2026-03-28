@@ -1,13 +1,19 @@
 /* Login Container */
 .login-container {
-    background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
     min-height: 100vh;
-    animation: gradientShift 15s ease infinite;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
     background-size: 200% 200%;
+    animation: gradientShift 15s ease infinite;
+}
+
+.login-wrapper {
+    width: 100%;
     display: flex;
     justify-content: center;
-    align-items: center;
-    padding: 15px;
 }
 
 @keyframes gradientShift {
@@ -18,34 +24,39 @@
 
 /* Login Card */
 .login-card {
+    width: 100%;
+    max-width: 560px;
     background: rgba(255, 255, 255, 0.98);
+    border: 1px solid #afafaf;
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
     backdrop-filter: blur(10px);
-    border: solid 1px #afafaf;
-    border-radius: 20px;
-    box-shadow: 78 20px 10px rgba(0, 0, 0, 0.1);
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .card-body {
-    padding: 2.5rem;
+    padding: 2.75rem;
 }
 
 /* Logo */
 .login-image {
-    width: 120px;
-    height: 120px;
+    width: 132px;
+    height: 132px;
     object-fit: cover;
+    margin-bottom: 1.25rem;
     border: 4px solid #fff;
-    margin-bottom: 1rem;
 }
 
 /* Title */
 .login-title {
     color: #2d3748;
-    font-size: 1.75rem;
+    font-size: 2.25rem;
     font-weight: 600;
+    line-height: 1.1;
+}
+
+.text-muted {
+    font-size: 1rem;
+    line-height: 1.6;
 }
 
 /* Role Buttons */
@@ -53,15 +64,19 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    flex-wrap: wrap;
     gap: 1rem;
 }
 
 .btn-role {
-    padding: 0.75rem 1.5rem;
+    min-height: 52px;
+    min-width: 148px;
+    padding: 0 1.5rem;
     border: 2px solid #e2e8f0;
     border-radius: 12px;
     color: #4a5568;
     background: white;
+    font-size: 1rem;
     font-weight: 500;
 }
 
@@ -80,13 +95,14 @@
 /* Form Controls */
 .form-label {
     color: #4a5568;
+    font-size: 0.98rem;
     font-weight: 500;
     margin-bottom: 0.5rem;
 }
 
 .form-control {
-    height: 3rem;
-    padding: 0.75rem 1rem;
+    min-height: 56px;
+    padding: 0.9rem 1rem;
     border: 2px solid #afafaf;
     border-radius: 12px;
     font-size: 1rem;
@@ -116,15 +132,16 @@
     right: 0.75rem;
     top: 50%;
     transform: translateY(-50%);
-    background: none;
-    border: none;
-    padding: 0.5rem;
-    color: #718096;
-    cursor: pointer;
-    z-index: 2;
+    width: 44px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
+    background: none;
+    border: none;
+    color: #718096;
+    cursor: pointer;
+    z-index: 2;
     transition: color 0.2s ease;
 }
 
@@ -139,10 +156,12 @@
 
 /* Submit Button */
 .btn-primary {
-    background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+    min-height: 56px;
+    padding: 0 1.25rem;
     border: none;
     border-radius: 12px;
-    padding: 1rem;
+    background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+    font-size: 1rem;
     font-weight: 500;
     letter-spacing: 0.5px;
     position: relative;
@@ -197,9 +216,9 @@
 
 /* Alert Styling */
 .alert {
-    border-radius: 12px;
     border: none;
-    padding: 1rem;
+    border-radius: 12px;
+    padding: 1rem 1.1rem;
     margin-bottom: 1.5rem;
 }
 
@@ -207,48 +226,6 @@
     background: #fff5f5;
     color: #c53030;
     border-left: 4px solid #fc8181;
-}
-
-/* Responsive Design */
-@media (max-width: 576px) {
-    .card-body {
-        padding: 1.5rem;
-    }
-
-    .login-title {
-        font-size: 1.5rem;
-    }
-
-    .role-buttons {
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .btn-role {
-        width: 100%;
-    }
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-    .login-card,
-    .login-image,
-    .btn-role,
-    .form-control,
-    .btn-primary {
-        transition: none;
-    }
-}
-
-/* High Contrast Mode */
-@media (forced-colors: active) {
-    .btn-role.active {
-        border: 2px solid currentColor;
-    }
-    
-    .form-control:focus {
-        outline: 2px solid currentColor;
-    }
 }
 
 /* Password strength indicator */
@@ -281,240 +258,108 @@
     animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
 }
 
-/* Mobile Styles (Android) */
+/* Responsive Sizing */
 @media screen and (max-width: 980px) {
     .login-container {
-        padding: 5px;
+        padding: 20px;
     }
-    
+
     .login-card {
-        width: 100%;
-        max-width: 300px;
-        margin: 0 auto;
+        max-width: 520px;
     }
 
     .card-body {
-        padding: 0.6rem;
+        padding: 2.25rem;
     }
 
-    /* Smaller logo */
     .login-image {
-        width: 60px;
-        height: 60px;
-        margin-bottom: 0.5rem;
+        width: 112px;
+        height: 112px;
     }
 
-    /* Smaller typography */
     .login-title {
-        font-size: 1rem;
-        margin-bottom: 0.2rem;
+        font-size: 2rem;
+    }
+}
+
+@media screen and (max-width: 576px) {
+    .login-container {
+        padding: 16px;
+    }
+
+    .login-card {
+        max-width: 100%;
+        border-radius: 16px;
+    }
+
+    .card-body {
+        padding: 1.5rem;
+    }
+
+    .login-image {
+        width: 88px;
+        height: 88px;
+        margin-bottom: 0.85rem;
+    }
+
+    .login-title {
+        font-size: 1.75rem;
     }
 
     .text-muted {
-        font-size: 0.65rem;
-        margin-bottom: 0.5rem;
+        font-size: 0.92rem;
     }
 
-    /* Compact form elements */
+    .role-buttons {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .btn-role {
+        width: 100%;
+        min-width: 0;
+        min-height: 48px;
+        font-size: 0.95rem;
+    }
+
     .form-label {
-        font-size: 0.7rem;
-        margin-bottom: 0.2rem;
+        font-size: 0.92rem;
     }
 
     .form-control {
-        height: 2.2rem;
-        padding: 0.4rem 0.6rem;
-        font-size: 0.8rem;
-        border-radius: 8px;
-    }
-
-    /* Smaller buttons */
-    .role-buttons {
-        gap: 5px;
-    }
-
-    .btn-role {
-        padding: 0.4rem 0.8rem;
-        font-size: 0.75rem;
-        border-radius: 8px;
-    }
-
-    .btn-role i {
-        font-size: 0.8rem;
+        min-height: 52px;
+        font-size: 0.95rem;
     }
 
     .btn-primary {
-        padding: 0.5rem;
-        font-size: 0.8rem;
-        border-radius: 8px;
-    }
-
-    /* Smaller alerts and icons */
-    .alert {
-        padding: 0.4rem;
-        font-size: 0.7rem;
-        margin-bottom: 0.8rem;
-        border-radius: 8px;
-    }
-
-    .bi {
-        font-size: 0.8rem;
-    }
-
-    /* Adjust password toggle */
-    .password-toggle {
-        padding: 0.2rem;
-        right: 0.4rem;
-    }
-
-    /* Smaller help text */
-    .small {
-        font-size: 0.65rem;
-    }
-
-    /* Tighter spacing */
-    .mb-3 {
-        margin-bottom: 0.4rem !important;
-    }
-
-    .mb-4 {
-        margin-bottom: 0.6rem !important;
-    }
-
-    /* Reduce spacing between role buttons */
-    .mx-3 {
-        margin: 0 0.3rem !important;
+        min-height: 52px;
+        font-size: 0.95rem;
     }
 }
 
-/* Mobile Styles (Android) - Extra Compressed */
-@media screen and (max-width: 980px) {
-    .login-container {
-        padding: 3px;
-    }
-    
-    .login-card {
-        width: 100%;
-        max-width: 300px;
-        margin: 0 auto;
-    }
-
-    .card-body {
-        padding: 0.6rem;
-        width: 100%;
-    }
-
-    /* Add some horizontal padding to the card body content */
-    .card-body > * {
-        padding-left: 0.4rem;
-        padding-right: 0.4rem;
-    }
-
-    /* Ultra compact logo */
-    .login-image {
-        width: 50px;
-        height: 50px;
-        margin-bottom: 0.3rem;
-    }
-
-    /* Smaller typography */
-    .login-title {
-        font-size: 0.9rem;
-        margin-bottom: 0.1rem;
-    }
-
-    .text-muted {
-        font-size: 0.6rem;
-        margin-bottom: 0.3rem;
-    }
-
-    /* More compact form elements */
-    .form-label {
-        font-size: 0.65rem;
-        margin-bottom: 0.1rem;
-    }
-
-    .form-control {
-        height: 2rem;
-        padding: 0.3rem 0.5rem;
-        font-size: 0.75rem;
-        border-radius: 6px;
-    }
-
-    /* Compressed buttons */
-    .role-buttons {
-        gap: 3px;
-    }
-
-    .btn-role {
-        padding: 0.3rem 0.6rem;
-        font-size: 0.7rem;
-        border-radius: 6px;
-    }
-
-    .btn-role i {
-        font-size: 0.7rem;
-    }
-
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .login-card,
+    .login-image,
+    .btn-role,
+    .form-control,
     .btn-primary {
-        padding: 0.4rem;
-        font-size: 0.75rem;
-        border-radius: 6px;
-        height: 2rem;
-    }
-
-    /* Minimal alerts and icons */
-    .alert {
-        padding: 0.3rem;
-        font-size: 0.65rem;
-        margin-bottom: 0.6rem;
-        border-radius: 6px;
-    }
-
-    .bi {
-        font-size: 0.7rem;
-    }
-
-    /* Compact spacing */
-    .mb-3 { margin-bottom: 0.3rem !important; }
-    .mb-4 { margin-bottom: 0.4rem !important; }
-    .mx-3 { margin: 0 0.2rem !important; }
-    
-    /* Smaller password toggle */
-    .password-toggle {
-        padding: 0.15rem;
-        right: 0.3rem;
-    }
-
-    .small {
-        font-size: 0.6rem;
+        transition: none;
     }
 }
 
-/* Desktop Styles */
-@media screen and (min-width: 481px) {
-    .login-card {
-        width: 100%;
-        max-width: 450px;
+/* High Contrast Mode */
+@media (forced-colors: active) {
+    .btn-role.active {
+        border: 2px solid currentColor;
     }
 
-    .card-body {
-        padding: 2rem;
-    }
-
-    .role-buttons {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        gap: 1rem;
-    }
-
-    .btn-role {
-        min-width: 120px;
+    .form-control:focus {
+        outline: 2px solid currentColor;
     }
 }
 
-/* Add these styles to prevent modal interference */
+/* Prevent modal interference */
 .modal-backdrop {
     display: none !important;
 }

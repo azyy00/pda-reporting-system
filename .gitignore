@@ -1,0 +1,14 @@
+backend/.mysql-data/
+backend/.mysql-tmp/
+backend/.mysql-project.ini
+backend/.mysql-project.log
+backend/.mysql-project.pid
+backend/.env
+backend/node_modules/
+backend/*.log
+backend/*.pem
+frontend/dev-*.log
+frontend/node_modules/
+frontend/build/
+
+.vercel

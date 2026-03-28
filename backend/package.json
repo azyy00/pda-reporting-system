@@ -1,13 +1,22 @@
 {
-  "name": "reporting-system-setup",
+  "name": "reporting-system-backend",
   "version": "1.0.0",
-  "description": "Database setup script for Reporting System",
-  "main": "setupDatabase.js",
+  "description": "Backend API for the Reporting System",
+  "main": "server.js",
   "type": "module",
   "scripts": {
-    "setup": "node setupDatabase.js"
+    "start": "node server.js",
+    "dev": "node server.js",
+    "setup": "node setupDatabase.js",
+    "db:start": "powershell -ExecutionPolicy Bypass -File .\\scripts\\start-project-db.ps1",
+    "db:setup": "powershell -ExecutionPolicy Bypass -File .\\scripts\\setup-project-db.ps1",
+    "db:stop": "powershell -ExecutionPolicy Bypass -File .\\scripts\\stop-project-db.ps1"
   },
   "dependencies": {
-    "mysql2": "^3.9.2"
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.2",
+    "mysql2": "^3.9.2",
+    "sharp": "^0.33.5"
   }
 }
